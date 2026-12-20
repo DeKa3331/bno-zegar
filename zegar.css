@@ -376,3 +376,9 @@ body.has-list .toolbar .device { order: -1; flex-basis: 100%; margin: 0; }
   body.has-list .stage, html:fullscreen body.has-list .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   body.has-list .face, body.has-list .group.next, body.has-list .upcoming { grid-column: 1; grid-row: auto; }
 }
+
+/* face: digits fill the space above, the progress bar sits at the bottom, right above the tiles */
+body.has-list .face { display: flex; flex-direction: column; justify-content: center; min-height: 0; overflow: hidden; padding: 0; gap: 0; }
+body.has-list .face .clock { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; line-height: .92; min-height: 0; letter-spacing: -.03em; }
+body.has-list .face .bar { flex: none; margin-top: auto; width: 100%; }
+body.has-list .face .clock { align-items: flex-end; padding-bottom: 14px; }

@@ -253,9 +253,35 @@
     if (node && node.textContent !== text) {
       node.textContent = text;
       // digits fill the column: tell CSS how many characters there are ("02:36" = 5, "101:27" = 6)
-      if (node.id === "clock") node.style.setProperty("--chars", Math.max(5, text.length));
+      if (node.id === "clock" && node.dataset.len !== String(text.length)) {
+        node.dataset.len = String(text.length);
+        fitClock();
+      }
     }
   }
+
+  // make the digits as large as the face allows: full width, and tall enough to reach the progress bar
+  function fitClock() {
+    const clock = document.getElementById("clock");
+    const face = clock && clock.parentElement;
+    if (!face || !face.clientWidth) return;
+    const bar = document.getElementById("bar");
+    const ref = 100;
+    clock.style.fontSize = ref + "px";
+    const range = document.createRange();
+    range.selectNodeContents(clock);
+    const w = range.getBoundingClientRect().width || 1;
+    const availW = face.clientWidth * 0.98;
+    const availH = face.clientHeight - (bar ? bar.offsetHeight + 24 : 0);
+    const size = Math.max(40, Math.min((ref * availW) / w, availH / 0.92));
+    clock.style.fontSize = Math.floor(size) + "px";
+  }
+  if ("ResizeObserver" in window) {
+    const face = document.querySelector(".face");
+    if (face) new ResizeObserver(() => fitClock()).observe(face);
+  }
+  addEventListener("resize", fitClock);
+  document.addEventListener("fullscreenchange", () => setTimeout(fitClock, 50));
 
   function renderPeople(container, rows) {
     container.replaceChildren(
