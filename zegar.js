@@ -301,6 +301,8 @@
     const want = barTop - 10 - (faceTop + 6);
     const k = Math.min(2.6, Math.max(1, want / (ink.above + ink.below)));
     const targetBase = barTop - 10 - ink.below * k;
+    // slim minus: vertically in the middle of the digits (measured, so it works with any font)
+    clock.style.setProperty("--minus-y", `${(baseY - top - ink.above / 2).toFixed(1)}px`);
     clock.style.transformOrigin = `50% ${(baseY - top).toFixed(1)}px`;
     clock.style.transform = `translateY(${(targetBase - baseY).toFixed(1)}px) scaleY(${k.toFixed(3)})`;
   }

@@ -416,3 +416,6 @@ html:fullscreen .group.next .club, html .group.next .club { font-size: .5em; }
 /* baseline alignment so the measuring mark in fitClock sits exactly on the digits' baseline
    (position itself comes from the transform, so the alignment does not move anything visible) */
 body.has-list .face .clock, .face .clock { align-items: baseline; }
+
+/* minus mark follows the measured middle of the digits */
+.face .clock.neg::before, body.has-list .face .clock.neg::before { top: var(--minus-y, 50%); bottom: auto; transform: translateY(-50%); }
