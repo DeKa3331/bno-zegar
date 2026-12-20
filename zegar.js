@@ -289,8 +289,9 @@
     mark.remove();
     const top = clock.getBoundingClientRect().top;
     const faceTop = face.getBoundingClientRect().top;
-    const targetBase = (bar ? bar.getBoundingClientRect().top : face.getBoundingClientRect().bottom) - 18;
-    const k = Math.min(2.6, Math.max(1, (targetBase - faceTop - 6) / capH));
+    const targetBase = (bar ? bar.getBoundingClientRect().top : face.getBoundingClientRect().bottom) - 8;
+    // +10 % for the rounded tops of 0/3/6/8/9 and font differences between systems
+    const k = Math.min(2.6, Math.max(1, (targetBase - faceTop - 10) / (capH * 1.1)));
     clock.style.transformOrigin = `50% ${(baseY - top).toFixed(1)}px`;
     clock.style.transform = `translateY(${(targetBase - baseY).toFixed(1)}px) scaleY(${k.toFixed(3)})`;
   }
@@ -339,6 +340,22 @@
     if (face) new ResizeObserver(fitAll).observe(face);
   }
   addEventListener("resize", fitAll);
+  // fonts arrive after the first layout: refit once they are ready, and whenever any size changed
+  if (document.fonts) {
+    document.fonts.ready.then(fitAll);
+    document.fonts.addEventListener?.("loadingdone", fitAll);
+  }
+  let lastSig = "";
+  setInterval(() => {
+    const face = document.querySelector(".face");
+    const next = document.querySelector(".group.next");
+    const sig = [innerWidth, innerHeight, face?.clientWidth, face?.clientHeight, next?.clientWidth, next?.clientHeight,
+      document.body.className, document.fonts?.status].join("|");
+    if (sig !== lastSig) {
+      lastSig = sig;
+      fitAll();
+    }
+  }, 700);
   document.addEventListener("fullscreenchange", () => setTimeout(fitAll, 50));
 
   function renderPeople(container, rows) {
