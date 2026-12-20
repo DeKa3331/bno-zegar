@@ -392,3 +392,8 @@ body.has-list .face .clock { align-items: flex-end; padding-bottom: 14px; }
 .group.small .cat { font-size: .65em; }
 .group.small ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), max-content)); column-gap: .8em; row-gap: .1em; }
 .group.next, .group.small { overflow: hidden; }
+/* tiles: the names area takes the whole rectangle, centred */
+.group.small { grid-template-columns: auto minmax(0, 1fr); align-items: stretch; }
+.group.small h2 { align-self: center; }
+.group.small ul { display: grid; align-content: center; justify-content: center; height: 100%; column-gap: 1.2em; row-gap: .15em; }
+.group.small li { line-height: 1.15; }

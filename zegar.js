@@ -277,25 +277,38 @@
     clock.style.fontSize = Math.floor(size) + "px";
   }
   // every name always visible in full: pick the largest font size at which the box holds all people
-  function fitBox(box, maxPx) {
+  function fitBox(box, maxPx, maxCols = 1) {
     const ul = box.querySelector("ul");
     if (!ul || !box.clientHeight) return;
+    const people = ul.querySelectorAll("li:not(.empty)").length || 1;
     const fits = () =>
       box.scrollHeight <= box.clientHeight + 1 &&
+      box.scrollWidth <= box.clientWidth + 1 &&
       [...ul.querySelectorAll(".who")].every((n) => n.scrollWidth <= n.clientWidth + 1);
-    let lo = 6, hi = maxPx;
-    while (hi - lo > 0.5) {
-      const mid = (lo + hi) / 2;
-      ul.style.fontSize = mid + "px";
-      if (fits()) lo = mid; else hi = mid;
+    const search = () => {
+      let lo = 6, hi = maxPx;
+      while (hi - lo > 0.5) {
+        const mid = (lo + hi) / 2;
+        ul.style.fontSize = mid + "px";
+        if (fits()) lo = mid; else hi = mid;
+      }
+      return lo;
+    };
+    // try 1..maxCols columns and keep the layout that gives the biggest letters
+    let best = { size: 0, cols: 1 };
+    for (let cols = 1; cols <= Math.min(maxCols, people); cols++) {
+      ul.style.gridTemplateColumns = `repeat(${cols}, minmax(0, max-content))`;
+      const size = search();
+      if (size > best.size + 0.5) best = { size, cols };
     }
-    ul.style.fontSize = Math.floor(lo * 2) / 2 + "px";
+    ul.style.gridTemplateColumns = `repeat(${best.cols}, minmax(0, max-content))`;
+    ul.style.fontSize = Math.floor(best.size * 2) / 2 + "px";
   }
   function fitLists() {
     if (!document.body.classList.contains("has-list")) return;
     const next = document.querySelector(".group.next");
     if (next) fitBox(next, 64);
-    document.querySelectorAll(".group.small").forEach((b) => fitBox(b, 30));
+    document.querySelectorAll(".group.small").forEach((b) => fitBox(b, 64, 3));
   }
   let fitTimer = 0;
   function fitAll() {
