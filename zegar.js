@@ -340,11 +340,6 @@
         renderPeople(el.next, at(nextMinute));
         setText(el.laterTitle, `Potem: minuta ${pad(later)}`);
         renderPeople(el.later, at(later));
-        el.nowTitle.parentElement.hidden = before;
-        if (!before) {
-          setText(el.nowTitle, `Wystartowali: minuta ${pad(slot)}`);
-          renderPeople(el.now, at(slot));
-        }
       }
     }
 

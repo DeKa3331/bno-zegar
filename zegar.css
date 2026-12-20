@@ -55,15 +55,15 @@ body.has-list .list { display: flex; }
 .clock {
   font-family: var(--mono); font-weight: 700; font-variant-numeric: tabular-nums; line-height: .95; letter-spacing: -.04em;
   color: var(--digits); white-space: nowrap; text-align: center;
-  font-size: min(22vw, 38vh);
+  font-size: min(24vw, 52vh);
   margin: .04em 0 .12em;
 }
-body[data-face="godzina"] .clock { font-size: min(15.5vw, 34vh); }
-body.has-list .clock { font-size: min(16vw, 34vh); }
-body.has-list[data-face="godzina"] .clock { font-size: min(11.2vw, 30vh); }
+body[data-face="godzina"] .clock { font-size: min(16.5vw, 44vh); }
+body.has-list .clock { font-size: min(17vw, 46vh); }
+body.has-list[data-face="godzina"] .clock { font-size: min(11.8vw, 40vh); }
 .face > .label { text-align: center; }
 
-.bar { height: clamp(10px, 1.6vh, 18px); border-radius: 999px; background: var(--track); overflow: hidden; }
+.bar { height: clamp(12px, 2vh, 22px); border-radius: 999px; background: var(--track); overflow: hidden; }
 .bar span {
   display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--accent);
   transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform .12s linear, background-color .2s;
