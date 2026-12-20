@@ -278,3 +278,8 @@ body.has-list .toolbar { right: calc(max(16px, env(safe-area-inset-right)) + var
 /* all toolbar buttons on the left, next to the back arrow */
 .toolbar { justify-content: flex-start; }
 .toolbar .device { margin-right: 8px; order: 9; }
+
+/* settings rows: labels and inputs line up at the top, hints hang below */
+.row { align-items: flex-start; }
+.row > .check { margin-top: 26px; }
+.row > button.secondary { margin-top: 26px; }
