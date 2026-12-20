@@ -14,7 +14,7 @@
     zero: "",       // "HH:MM"
     interval: 1,    // minutes between starts
     sound: true,
-    volume: 70,     // 0–100
+    volume: 100,    // 0–200 %; above 100 the signal is boosted through a limiter
     preBeeps: 5,    // short beeps in the last N seconds (0 = none)
     showList: true,
     correction: 0,  // seconds added to the device clock
@@ -158,7 +158,14 @@
     if (!audio) {
       audio = new (window.AudioContext || window.webkitAudioContext)();
       gain = audio.createGain();
-      gain.connect(audio.destination);
+      // limiter: lets the volume go above 100 % without harsh digital clipping
+      const limiter = audio.createDynamicsCompressor();
+      limiter.threshold.value = -3;
+      limiter.knee.value = 0;
+      limiter.ratio.value = 20;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.05;
+      gain.connect(limiter).connect(audio.destination);
     }
     if (audio.state === "suspended") audio.resume();
   }
@@ -166,7 +173,7 @@
     if (!settings.sound || !audio) return;
     const osc = audio.createOscillator();
     const env = audio.createGain();
-    const vol = (settings.volume / 100) * 0.9;
+    const vol = (settings.volume / 100) * 0.7; // 200 % → 1.4, squeezed by the limiter into a louder, fuller tone
     const dur = long ? 0.9 : 0.16;
     osc.type = "square";
     osc.frequency.value = long ? 1400 : 900;
@@ -364,6 +371,12 @@
     renderSearch();
   }
 
+  function paintVolume() {
+    const v = Number(form.volume.value);
+    form.volume.style.setProperty("--fill", `${v / 2}%`);
+    $("#volume-out").textContent = `${v}%`;
+  }
+
   function fillForm() {
     form.face.value = settings.face;
     form.zero.value = settings.zero;
@@ -374,6 +387,7 @@
     form.showList.checked = settings.showList;
     form.correction.value = String(settings.correction);
     form.theme.value = settings.theme;
+    paintVolume();
   }
 
   form.addEventListener("input", () => {
@@ -383,7 +397,7 @@
       zero: form.zero.value,
       interval: Math.min(10, Math.max(1, Number(form.interval.value) || 1)),
       preBeeps: Number(form.preBeeps.value),
-      volume: Number(form.volume.value),
+      volume: Math.min(200, Math.max(0, Number(form.volume.value))),
       sound: form.sound.checked,
       showList: form.showList.checked,
       correction: Math.max(-300, Math.min(300, Number(form.correction.value) || 0)),
@@ -391,6 +405,7 @@
     };
     save();
     applyUi();
+    paintVolume();
   });
 
   function shiftZero(minutes) {

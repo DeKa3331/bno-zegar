@@ -129,8 +129,9 @@
         </div>
         <div class="row">
           <label class="field grow">
-            <span>Głośność</span>
-            <input type="range" name="volume" min="0" max="100" step="5">
+            <span class="vol-head">Głośność <output id="volume-out">100%</output></span>
+            <input type="range" name="volume" min="0" max="200" step="5" class="volume">
+            <span class="vol-scale" aria-hidden="true"><span>cicho</span><span>normalnie</span><span>maksimum</span></span>
           </label>
           <button type="button" class="secondary" id="test-sound">Próba dźwięku</button>
         </div>
