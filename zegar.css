@@ -412,3 +412,7 @@ body.has-list .face .clock.neg::before { top: auto; bottom: calc(14px + .36em); 
 html:fullscreen .group.next .who, html .group.next .who, html .group.small .who { font-size: 1em; min-width: 0; }
 html:fullscreen .group.next .cat, html .group.next .cat { font-size: .62em; }
 html:fullscreen .group.next .club, html .group.next .club { font-size: .5em; }
+
+/* baseline alignment so the measuring mark in fitClock sits exactly on the digits' baseline
+   (position itself comes from the transform, so the alignment does not move anything visible) */
+body.has-list .face .clock, .face .clock { align-items: baseline; }

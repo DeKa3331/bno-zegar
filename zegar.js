@@ -283,7 +283,16 @@
     const mark = document.createElement("span");
     mark.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
     clock.append(mark);
-    const baseY = mark.getBoundingClientRect().top;
+    // fallback check: the text's own box bottom minus the font descent is also the baseline
+    let baseY = mark.getBoundingClientRect().top;
+    const rng = document.createRange();
+    rng.selectNodeContents(clock.firstChild || clock);
+    const textBox = rng.getBoundingClientRect();
+    if (baseY < textBox.top || baseY > textBox.bottom) {
+      const ctx = (fitClock.ctx ||= document.createElement("canvas").getContext("2d"));
+      ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      baseY = textBox.bottom - (ctx.measureText("0").fontBoundingBoxDescent || 0);
+    }
     mark.remove();
     const top = clock.getBoundingClientRect().top;
     const faceTop = face.getBoundingClientRect().top;
