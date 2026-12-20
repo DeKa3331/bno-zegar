@@ -1,5 +1,5 @@
 // Offline cache for the start clock. Bump VERSION whenever a file changes, so phones fetch the new copy.
-const VERSION = "zegar-v10";
+const VERSION = "zegar-v11";
 const FILES = [
   "./",
   "./index.html",
@@ -8,6 +8,7 @@ const FILES = [
   "./zegar.html",
   "./zegar.css",
   "./zegar.js",
+  "./przyklady/lista-startowa-przyklad.csv",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",

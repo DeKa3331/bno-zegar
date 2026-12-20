@@ -519,8 +519,16 @@
   }
 
   $("#list-file").addEventListener("change", (e) => e.target.files[0] && readFile(e.target.files[0]));
-  $("#list-demo").addEventListener("click", () => {
-    list = parseCsv(DEMO, "Przykładowa lista");
+  // sample list: 185 runners, up to 6 per minute, never two from the same category in one minute
+  $("#list-demo").addEventListener("click", async () => {
+    let text = DEMO;
+    try {
+      const res = await fetch("przyklady/lista-startowa-przyklad.csv");
+      if (res.ok) text = await res.text();
+    } catch {
+      /* offline without cache: fall back to the short built-in list */
+    }
+    list = parseCsv(text, "Przykładowa lista");
     settings.showList = true;
     setListError("");
     save();
