@@ -290,3 +290,10 @@ body.has-list .toolbar { right: calc(max(16px, env(safe-area-inset-right)) + var
 .group.small, .group.next { overflow: hidden; }
 .group.small ul { gap: 0 12px; }
 .group.small li { line-height: 1.25; }
+
+/* upcoming rows: names in two tidy columns (up to 6 people = 3 lines), cut with … instead of overflowing */
+.group.small ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px 10px; align-content: center; }
+.group.small li { min-width: 0; display: flex; gap: 5px; align-items: baseline; }
+.group.small .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(11px, 0.85vw, 15px); }
+.group.small .cat { flex: none; font-size: clamp(9px, 0.6vw, 11px); }
+.group.small li.empty { grid-column: 1 / -1; }
