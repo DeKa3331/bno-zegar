@@ -279,9 +279,7 @@
     clock.style.fontSize = Math.floor(size) + "px";
     // stretch the digits upward to fill the whole height, bottom of the digits right above the bar
     const cs = getComputedStyle(clock);
-    const ctx = (fitClock.ctx ||= document.createElement("canvas").getContext("2d"));
-    ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-    const capH = ctx.measureText("0123456789").actualBoundingBoxAscent || size * 0.73;
+    const ink = measureInk(clock.textContent, cs, size);
     const mark = document.createElement("span");
     mark.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
     clock.append(mark);
@@ -289,9 +287,11 @@
     mark.remove();
     const top = clock.getBoundingClientRect().top;
     const faceTop = face.getBoundingClientRect().top;
-    const targetBase = (bar ? bar.getBoundingClientRect().top : face.getBoundingClientRect().bottom) - 8;
-    // +10 % for the rounded tops of 0/3/6/8/9 and font differences between systems
-    const k = Math.min(2.6, Math.max(1, (targetBase - faceTop - 10) / (capH * 1.1)));
+    const barTop = bar ? bar.getBoundingClientRect().top : face.getBoundingClientRect().bottom;
+    // ink from (baseline - above) to (baseline + below); stretch it to [faceTop + 6, barTop - 10]
+    const want = barTop - 10 - (faceTop + 6);
+    const k = Math.min(2.6, Math.max(1, want / (ink.above + ink.below)));
+    const targetBase = barTop - 10 - ink.below * k;
     clock.style.transformOrigin = `50% ${(baseY - top).toFixed(1)}px`;
     clock.style.transform = `translateY(${(targetBase - baseY).toFixed(1)}px) scaleY(${k.toFixed(3)})`;
   }
@@ -334,6 +334,40 @@
     fitClock();
     clearTimeout(fitTimer);
     fitTimer = setTimeout(fitLists, 60);
+  }
+  // real ink box of the digits, measured in pixels (font metrics differ between systems)
+  function measureInk(text, cs, size) {
+    const key = `${text.replace(/\d/g, "0")}|${cs.fontFamily}|${cs.fontWeight}|${document.fonts?.status}`;
+    const cache = (measureInk.cache ||= new Map());
+    let r = cache.get(key);
+    if (!r) {
+      const ref = 200;
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const font = `${cs.fontWeight} ${ref}px ${cs.fontFamily}`;
+      ctx.font = font;
+      canvas.width = Math.ceil(ctx.measureText(text).width) + 40;
+      canvas.height = ref * 2;
+      ctx.font = font;
+      ctx.fillStyle = "#000";
+      ctx.textBaseline = "alphabetic";
+      const base = Math.round(ref * 1.4);
+      ctx.fillText("0123456789:" + text, 0, base);
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let first = -1, last = -1;
+      for (let y = 0; y < canvas.height; y++) {
+        for (let x = 0; x < canvas.width; x++) {
+          if (data[(y * canvas.width + x) * 4 + 3] > 40) {
+            if (first < 0) first = y;
+            last = y;
+            break;
+          }
+        }
+      }
+      r = first < 0 ? { above: 0.73, below: 0 } : { above: (base - first) / ref, below: Math.max(0, last + 1 - base) / ref };
+      cache.set(key, r);
+    }
+    return { above: r.above * size, below: r.below * size };
   }
   if ("ResizeObserver" in window) {
     const face = document.querySelector(".face");

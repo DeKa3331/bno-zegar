@@ -407,3 +407,8 @@ body.has-list .face .clock { align-items: flex-end; padding-bottom: 14px; }
 body.has-list .face .clock.neg::before { top: auto; bottom: calc(14px + .36em); }
 /* vertical stretch is applied from the bottom, so the digits stay right above the bar */
 .face .clock { transform-origin: 50% 100%; }
+
+/* names always follow the fitted list size, also in fullscreen / installed app (old fixed sizes overrode it) */
+html:fullscreen .group.next .who, html .group.next .who, html .group.small .who { font-size: 1em; min-width: 0; }
+html:fullscreen .group.next .cat, html .group.next .cat { font-size: .62em; }
+html:fullscreen .group.next .club, html .group.next .club { font-size: .5em; }
