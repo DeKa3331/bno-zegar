@@ -283,3 +283,10 @@ body.has-list .toolbar { right: calc(max(16px, env(safe-area-inset-right)) + var
 .row { align-items: flex-start; }
 .row > .check { margin-top: 26px; }
 .row > button.secondary { margin-top: 26px; }
+
+/* no scrollbars in the start list, ever */
+.list, .list *, .group.next, .group.small { scrollbar-width: none; -ms-overflow-style: none; }
+.list ::-webkit-scrollbar, .list::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.group.small, .group.next { overflow: hidden; }
+.group.small ul { gap: 0 12px; }
+.group.small li { line-height: 1.25; }
