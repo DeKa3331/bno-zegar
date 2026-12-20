@@ -312,3 +312,12 @@ html:fullscreen body.has-list .clock { font-size: min(31cqw, 66vh); line-height:
 @media (max-width: 820px), (orientation: portrait) {
   body.has-list .stage, html:fullscreen body.has-list .stage { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* no caption above the digits, more room for them */
+.face .label, #clock-label { display: none; }
+.clock, body.has-list .clock, html:fullscreen body.has-list .clock { font-size: min(31cqw, 74vh); }
+/* width per character ~0.62em in the mono face: scale so every length fits the column */
+.clock, body.has-list .clock, html:fullscreen body.has-list .clock { font-size: min(calc(155cqw / var(--chars, 5)), 74vh); white-space: nowrap; }
+@media (max-width: 820px), (orientation: portrait) {
+  .clock, body.has-list .clock { font-size: min(calc(155cqw / var(--chars, 5)), 40vh); }
+}

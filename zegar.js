@@ -250,7 +250,11 @@
   let lastListKey = "";
 
   function setText(node, text) {
-    if (node && node.textContent !== text) node.textContent = text;
+    if (node && node.textContent !== text) {
+      node.textContent = text;
+      // digits fill the column: tell CSS how many characters there are ("02:36" = 5, "101:27" = 6)
+      if (node.id === "clock") node.style.setProperty("--chars", Math.max(5, text.length));
+    }
   }
 
   function renderPeople(container, rows) {
