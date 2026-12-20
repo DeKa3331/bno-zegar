@@ -276,12 +276,39 @@
     const size = Math.max(40, Math.min((ref * availW) / w, availH / 0.92));
     clock.style.fontSize = Math.floor(size) + "px";
   }
+  // every name always visible in full: pick the largest font size at which the box holds all people
+  function fitBox(box, maxPx) {
+    const ul = box.querySelector("ul");
+    if (!ul || !box.clientHeight) return;
+    const fits = () =>
+      box.scrollHeight <= box.clientHeight + 1 &&
+      [...ul.querySelectorAll(".who")].every((n) => n.scrollWidth <= n.clientWidth + 1);
+    let lo = 6, hi = maxPx;
+    while (hi - lo > 0.5) {
+      const mid = (lo + hi) / 2;
+      ul.style.fontSize = mid + "px";
+      if (fits()) lo = mid; else hi = mid;
+    }
+    ul.style.fontSize = Math.floor(lo * 2) / 2 + "px";
+  }
+  function fitLists() {
+    if (!document.body.classList.contains("has-list")) return;
+    const next = document.querySelector(".group.next");
+    if (next) fitBox(next, 64);
+    document.querySelectorAll(".group.small").forEach((b) => fitBox(b, 30));
+  }
+  let fitTimer = 0;
+  function fitAll() {
+    fitClock();
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(fitLists, 60);
+  }
   if ("ResizeObserver" in window) {
     const face = document.querySelector(".face");
-    if (face) new ResizeObserver(() => fitClock()).observe(face);
+    if (face) new ResizeObserver(fitAll).observe(face);
   }
-  addEventListener("resize", fitClock);
-  document.addEventListener("fullscreenchange", () => setTimeout(fitClock, 50));
+  addEventListener("resize", fitAll);
+  document.addEventListener("fullscreenchange", () => setTimeout(fitAll, 50));
 
   function renderPeople(container, rows) {
     container.replaceChildren(
@@ -385,6 +412,7 @@
             return box;
           }),
         );
+        fitLists();
       }
     }
 

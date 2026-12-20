@@ -382,3 +382,13 @@ body.has-list .face { display: flex; flex-direction: column; justify-content: ce
 body.has-list .face .clock { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; line-height: .92; min-height: 0; letter-spacing: -.03em; }
 body.has-list .face .bar { flex: none; margin-top: auto; width: 100%; }
 body.has-list .face .clock { align-items: flex-end; padding-bottom: 14px; }
+
+/* list text scales with the box (font size set by fitLists): names never cut */
+.group.next ul, .group.small ul { font-size: 24px; }
+.group.next .who, .group.small .who { font-size: 1em; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.group.next .cat { font-size: .62em; }
+.group.next .club { font-size: .5em; }
+.group.next li { padding: .3em 0; }
+.group.small .cat { font-size: .65em; }
+.group.small ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), max-content)); column-gap: .8em; row-gap: .1em; }
+.group.next, .group.small { overflow: hidden; }
