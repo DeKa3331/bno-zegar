@@ -397,3 +397,11 @@ body.has-list .face .clock { align-items: flex-end; padding-bottom: 14px; }
 .group.small h2 { align-self: center; }
 .group.small ul { display: grid; align-content: center; justify-content: center; height: 100%; column-gap: 1.2em; row-gap: .15em; }
 .group.small li { line-height: 1.15; }
+
+/* before zero: a slim minus in the left margin instead of a full-width character */
+.face .clock { position: relative; }
+.face .clock.neg::before {
+  content: ""; position: absolute; left: 0; top: 50%;
+  width: .16em; height: .07em; border-radius: .03em; background: currentColor; transform: translateY(-50%);
+}
+body.has-list .face .clock.neg::before { top: auto; bottom: calc(14px + .36em); }

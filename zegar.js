@@ -271,7 +271,8 @@
     const range = document.createRange();
     range.selectNodeContents(clock);
     const w = range.getBoundingClientRect().width || 1;
-    const availW = face.clientWidth * 0.98;
+    // before zero leave a narrow left margin for the slim minus mark
+    const availW = face.clientWidth * (clock.classList.contains("neg") ? 0.88 : 0.98);
     const availH = face.clientHeight - (bar ? bar.offsetHeight + 24 : 0);
     const size = Math.max(40, Math.min((ref * availW) / w, availH / 0.92));
     clock.style.fontSize = Math.floor(size) + "px";
@@ -378,7 +379,11 @@
       setText(el.clock, hhmmss(d));
       setText(el.clockLabel, "Godzina");
     } else {
-      setText(el.clock, before ? `−${mmss(-offset + 999)}` : mmss(offset));
+      setText(el.clock, before ? mmss(-offset + 999) : mmss(offset));
+      if (el.clock.classList.contains("neg") !== before) {
+        el.clock.classList.toggle("neg", before); // minus drawn as a slim mark, not a character
+        fitClock();
+      }
       setText(el.clockLabel, before ? "Do minuty zerowej" : "Czas od minuty zerowej");
     }
 
