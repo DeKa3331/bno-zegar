@@ -232,3 +232,22 @@ body.has-list .stage { grid-template-columns: minmax(0, 1fr) clamp(300px, 34vw, 
 .group.small li { display: flex; gap: 6px; align-items: baseline; padding: 0; border: 0; }
 .group.small .who { font-size: clamp(13px, 1.1vw, 16px); }
 .group.next h2 { flex-wrap: wrap; row-gap: 0; }
+
+/* fullscreen / installed app: the clock gets most of the screen, the list a narrow column */
+body.has-list .stage { grid-template-columns: minmax(0, 1fr) clamp(280px, 30vw, 500px); }
+html:fullscreen body.has-list .stage { grid-template-columns: minmax(0, 1fr) clamp(240px, 22vw, 400px); }
+html:fullscreen body.has-list .clock { font-size: min(19.5vw, 50vh); }
+html:fullscreen body.has-list[data-face="godzina"] .clock { font-size: min(13.5vw, 44vh); }
+html:fullscreen .group.next h2 .min { font-size: clamp(48px, 6vw, 110px); }
+html:fullscreen .group.next .who { font-size: clamp(20px, 1.9vw, 32px); }
+@media (display-mode: fullscreen), (display-mode: standalone) {
+  body.has-list .stage { grid-template-columns: minmax(0, 1fr) clamp(240px, 22vw, 400px); }
+  body.has-list .clock { font-size: min(19.5vw, 50vh); }
+}
+@media (max-width: 820px), (orientation: portrait) {
+  html:fullscreen body.has-list .stage, body.has-list .stage { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* toolbar under the clock (it hides after a few seconds anyway) */
+.toolbar { order: 2; padding: 10px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+.stage { order: 1; padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: 0; }
