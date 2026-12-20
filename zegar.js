@@ -25,7 +25,7 @@
 
   // URL can preselect the face and the list (links from the old four clocks)
   const params = new URLSearchParams(location.search);
-  if (params.get("tarcza") === "godzina" || params.get("tarcza") === "minuty") settings.face = params.get("tarcza");
+  settings.face = "minuty"; // the wall-clock face was dropped; old ?tarcza= links still work
   if (params.get("lista") === "1") settings.showList = true;
   if (params.get("lista") === "0") settings.showList = false;
 
@@ -388,7 +388,6 @@
   }
 
   function fillForm() {
-    form.face.value = settings.face;
     form.zero.value = settings.zero;
     form.interval.value = String(settings.interval);
     form.preBeeps.value = String(settings.preBeeps);
@@ -403,7 +402,6 @@
   form.addEventListener("input", () => {
     settings = {
       ...settings,
-      face: form.face.value,
       zero: form.zero.value,
       interval: Math.min(10, Math.max(1, Number(form.interval.value) || 1)),
       preBeeps: Number(form.preBeeps.value),
