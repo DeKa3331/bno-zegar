@@ -267,6 +267,7 @@
     if (!face || !face.clientWidth) return;
     const bar = document.getElementById("bar");
     const ref = 100;
+    clock.style.transform = "none";
     clock.style.fontSize = ref + "px";
     const range = document.createRange();
     range.selectNodeContents(clock);
@@ -276,6 +277,22 @@
     const availH = face.clientHeight - (bar ? bar.offsetHeight + 24 : 0);
     const size = Math.max(40, Math.min((ref * availW) / w, availH / 0.92));
     clock.style.fontSize = Math.floor(size) + "px";
+    // stretch the digits upward to fill the whole height, bottom of the digits right above the bar
+    const cs = getComputedStyle(clock);
+    const ctx = (fitClock.ctx ||= document.createElement("canvas").getContext("2d"));
+    ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const capH = ctx.measureText("0123456789").actualBoundingBoxAscent || size * 0.73;
+    const mark = document.createElement("span");
+    mark.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
+    clock.append(mark);
+    const baseY = mark.getBoundingClientRect().top;
+    mark.remove();
+    const top = clock.getBoundingClientRect().top;
+    const faceTop = face.getBoundingClientRect().top;
+    const targetBase = (bar ? bar.getBoundingClientRect().top : face.getBoundingClientRect().bottom) - 18;
+    const k = Math.min(2.6, Math.max(1, (targetBase - faceTop - 6) / capH));
+    clock.style.transformOrigin = `50% ${(baseY - top).toFixed(1)}px`;
+    clock.style.transform = `translateY(${(targetBase - baseY).toFixed(1)}px) scaleY(${k.toFixed(3)})`;
   }
   // every name always visible in full: pick the largest font size at which the box holds all people
   function fitBox(box, maxPx, maxCols = 1) {

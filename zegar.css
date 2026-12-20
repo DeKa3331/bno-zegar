@@ -405,3 +405,5 @@ body.has-list .face .clock { align-items: flex-end; padding-bottom: 14px; }
   width: .16em; height: .07em; border-radius: .03em; background: currentColor; transform: translateY(-50%);
 }
 body.has-list .face .clock.neg::before { top: auto; bottom: calc(14px + .36em); }
+/* vertical stretch is applied from the bottom, so the digits stay right above the bar */
+.face .clock { transform-origin: 50% 100%; }
