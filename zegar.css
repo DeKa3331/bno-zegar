@@ -274,3 +274,7 @@ body.has-list .toolbar { right: calc(max(16px, env(safe-area-inset-right)) + var
   .toolbar { position: static; order: 2; padding: 10px 16px max(12px, env(safe-area-inset-bottom)); }
   body.has-list .toolbar { right: auto; }
 }
+
+/* all toolbar buttons on the left, next to the back arrow */
+.toolbar { justify-content: flex-start; }
+.toolbar .device { margin-right: 8px; order: 9; }
