@@ -4,18 +4,19 @@ Zegar startowy do biegu na orientację jako aplikacja webowa (PWA). Można go za
 
 **Aplikacja:** https://deka3331.github.io/bno-zegar/
 
-## Wersje zegara
+## Zegar
 
-| Plik | Tarcza | Lista startowa |
-|---|---|---|
-| `zegary/zegar-z-minutami.html` | czas od minuty zerowej (00:00, 01:00…) | – |
-| `zegary/zegar-z-czasem-rzeczywistym.html` | godzina z sekundami + minuta startowa | – |
-| `zegary/zegar-z-minutami-i-lista-startowa.html` | czas od minuty zerowej | tak (CSV) |
-| `zegary/zegar-z-czasem-rzeczywistym-i-lista-startowa.html` | godzina + minuta startowa | tak (CSV) |
+Jedna aplikacja (`zegar.html`, `zegar.css`, `zegar.js`), wszystko ustawiane w panelu i zapamiętywane w przeglądarce:
 
-W każdej wersji ostatnie 10 sekund minuty to odliczanie z pikiem co sekundę, a na start wyższy sygnał. Zegar ma tryb pełnoekranowy i nie pozwala wygasić ekranu.
+- tarcza: czas od minuty zerowej albo godzina, minuta startowa, odliczanie, pasek postępu minuty,
+- ostatnie sekundy na pomarańczowo, błysk START na cały ekran w chwili startu,
+- starty co 1–5 minut, przesuwanie minuty zerowej ±1, korekta zegara o sekundy, jasny i ciemny motyw,
+- sygnały: krótkie piki przez ostatnie 3/5/10 sekund i dłuższy sygnał startu, regulacja głośności,
+- lista startowa z CSV (przeciąganie pliku, UTF-8 lub Windows-1250): następna minuta, kolejna, ci, którzy wystartowali, wyszukiwarka zawodnika.
 
-Lista startowa: CSV z nagłówkiem, kolumny `Imię i nazwisko`, `Kategoria` oraz `Minuta startowa` lub `Godzina startu` (separator `;`, `,` albo tabulator).
+Lista startowa: kolumny `Imię i nazwisko` oraz `Minuta startowa` lub `Godzina startu`, opcjonalnie `Kategoria` i `Klub` (separator `;`, `,` albo tabulator).
+
+Stare adresy `zegary/*.html` przekierowują do `zegar.html` z odpowiednimi ustawieniami.
 
 ## Jak to działa
 

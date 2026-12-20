@@ -52,7 +52,7 @@
     .card h3 { margin: 0; font-size: 20px; }
     .card p { margin: 0; color: var(--muted); }
     .tags { display: flex; flex-wrap: wrap; gap: 6px; }
-    .tag { padding: 3px 10px; border-radius: 999px; background: var(--meadow); color: var(--green); font-size: 12px; font-weight: 800; }
+    .tag { text-decoration: none; padding: 3px 10px; border-radius: 999px; background: var(--meadow); color: var(--green); font-size: 12px; font-weight: 800; }
     .tag.list { background: #fff4e1; color: #9a5b00; }
     .card .btn { align-self: flex-start; margin-top: auto; }
     .card ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 15px; }
@@ -102,59 +102,50 @@
     </div>
 
     <section aria-labelledby="choose">
-      <h2 id="choose">Wybierz zegar</h2>
-      <p class="sub">Dwie rzeczy do wyboru: co ma być na tarczy (minuty od startu czy zwykła godzina) i czy chcesz widzieć, kto teraz startuje.</p>
-      <div class="grid">
+      <h2 id="choose">Jeden zegar, ustawiasz pod swoje zawody</h2>
+      <p class="sub">Wszystko wybierasz w ustawieniach zegara, a zegar zapamięta je na następny raz. Możesz też od razu otworzyć jedną z gotowych wersji.</p>
+      <p><a class="btn primary" href="zegar.html" style="min-height:52px;padding:12px 26px;font-size:17px">Uruchom zegar</a></p>
+      <div class="grid" style="margin-top:18px">
         <article class="card">
-          <div class="tags"><span class="tag">Minuty od startu</span></div>
-          <h3>Zegar z minutami</h3>
-          <p>Tarcza pokazuje czas od minuty zerowej: 00:00, 01:00, 02:00… Najprostsza wersja, gdy zawodnicy mają w karcie przydzieloną minutę startową.</p>
-          <ul><li>odliczanie 10…1 i „START” co minutę</li><li>pik co sekundę przez ostatnie 10 sekund, wyższy dźwięk na start</li></ul>
-          <a class="btn primary" href="zegary/zegar-z-minutami.html">Uruchom</a>
+          <h3>Tarcza: minuty albo godzina</h3>
+          <p>Czas od minuty zerowej (00:00, 01:00…) albo zwykła godzina z sekundami. Pod spodem minuta startowa, odliczanie do kolejnego startu i pasek, który wypełnia się w trakcie minuty.</p>
+          <div class="tags"><a class="tag" href="zegar.html?tarcza=minuty&lista=0">Minuty</a><a class="tag" href="zegar.html?tarcza=godzina&lista=0">Godzina</a></div>
         </article>
         <article class="card">
-          <div class="tags"><span class="tag">Godzina</span></div>
-          <h3>Zegar z czasem rzeczywistym</h3>
-          <p>Tarcza pokazuje zwykłą godzinę z sekundami (np. 10:24:50), a obok numer minuty startowej. Dla zawodów, na których start podaje się jako godzinę.</p>
-          <ul><li>godzina lokalna i minuta startowa jednocześnie</li><li>te same sygnały dźwiękowe</li></ul>
-          <a class="btn primary" href="zegary/zegar-z-czasem-rzeczywistym.html">Uruchom</a>
+          <h3>Start widać i słychać</h3>
+          <p>W ostatnich sekundach cyfry robią się pomarańczowe i pulsują, a w chwili startu cały ekran błyska na zielono napisem START. Krótkie piki przed startem (3, 5 albo 10 sekund) i dłuższy, wyższy sygnał na start. Głośność ustawisz suwakiem.</p>
         </article>
         <article class="card">
-          <div class="tags"><span class="tag">Minuty od startu</span><span class="tag list">Lista startowa</span></div>
-          <h3>Zegar z minutami i listą startową</h3>
-          <p>Jak zegar z minutami, a obok lista: kto startuje w bieżącej minucie i kto następny. Zawodnik od razu widzi swoje nazwisko, a sędzia na starcie nie musi czytać kartki.</p>
-          <ul><li>wczytanie listy z pliku CSV</li><li>przykładowa lista do wypróbowania</li></ul>
-          <a class="btn primary" href="zegary/zegar-z-minutami-i-lista-startowa.html">Uruchom</a>
+          <h3>Lista startowa</h3>
+          <p>Obok zegara: kto startuje w następnej minucie (dużymi literami), kto zaraz potem i kto właśnie wystartował. Plik CSV przeciągasz do ustawień, a wyszukiwarka pokaże minutę i godzinę startu wybranego zawodnika.</p>
+          <div class="tags"><a class="tag list" href="zegar.html?tarcza=minuty&lista=1">Minuty + lista</a><a class="tag list" href="zegar.html?tarcza=godzina&lista=1">Godzina + lista</a></div>
         </article>
         <article class="card">
-          <div class="tags"><span class="tag">Godzina</span><span class="tag list">Lista startowa</span></div>
-          <h3>Zegar z czasem rzeczywistym i listą startową</h3>
-          <p>Zwykła godzina na tarczy i lista zawodników startujących w danej minucie. Najwygodniejszy na większe zawody z publiczną listą startową.</p>
-          <ul><li>lista po godzinach albo po minutach startowych</li><li>eksport listy do CSV</li></ul>
-          <a class="btn primary" href="zegary/zegar-z-czasem-rzeczywistym-i-lista-startowa.html">Uruchom</a>
+          <h3>Ustawienia startu</h3>
+          <p>Starty co 1, 2, 3, 4 albo 5 minut, minutę zerową przesuwasz przyciskami ±1, a „start za 2 minuty” zrobi szybką próbę. Korekta o kilka sekund wyrówna zegar urządzenia z oficjalnym czasem. Jasny motyw jest do pracy w słońcu.</p>
         </article>
       </div>
     </section>
 
     <section aria-labelledby="how">
       <h2 id="how">Jak użyć na zawodach</h2>
-      <p class="sub">W każdej wersji ostatnie 10 sekund minuty to odliczanie z pikiem co sekundę, a na start wyższy sygnał. Najlepiej przetestuj w domu dzień wcześniej, z dźwiękiem.</p>
+      <p class="sub">Najlepiej przetestuj w domu dzień wcześniej, z dźwiękiem: „Ustaw start za 2 minuty” w ustawieniach.</p>
       <ol class="steps">
-        <li><strong>Ustaw minutę zerową</strong><span>Godzina pierwszego startu, np. 10:00. Od niej liczą się minuty 00, 01, 02…</span></li>
-        <li><strong>Sprawdź dźwięk</strong><span>„Próba dźwięku” włącza sygnał. Głośnik ustaw tak, żeby słyszeli go zawodnicy w boksie startowym.</span></li>
-        <li><strong>Pełny ekran i start</strong><span>„Uruchom zegar”, potem „Pełny ekran”. Ekran nie zgaśnie, dopóki zegar jest otwarty.</span></li>
+        <li><strong>Ustaw minutę zerową i interwał</strong><span>Godzina pierwszego startu, np. 10:00, i co ile minut startują kolejni zawodnicy.</span></li>
+        <li><strong>Sprawdź dźwięk</strong><span>„Próba dźwięku” odtwarza piki i sygnał startu. Głośnik ustaw tak, żeby słyszeli go zawodnicy w boksie startowym.</span></li>
+        <li><strong>Uruchom i włącz pełny ekran</strong><span>Przyciski u góry chowają się po chwili bez ruchu myszy. Ekran nie zgaśnie, dopóki zegar działa.</span></li>
       </ol>
     </section>
 
     <section aria-labelledby="csv">
       <h2 id="csv">Lista startowa (CSV)</h2>
       <div class="box">
-        <p style="margin:0">Plik CSV z wierszem nagłówka, rozdzielany średnikiem (może być też przecinek albo tabulator). Wymagane kolumny: <strong>Imię i nazwisko</strong>, <strong>Kategoria</strong> oraz <strong>Minuta startowa</strong> albo <strong>Godzina startu</strong>. Taki plik wyeksportujesz z Excela („CSV UTF-8”) albo z programu do obsługi zawodów.</p>
+        <p style="margin:0">Plik CSV z wierszem nagłówka, rozdzielany średnikiem (może być też przecinek albo tabulator). Wymagane kolumny: <strong>Imię i nazwisko</strong> oraz <strong>Minuta startowa</strong> albo <strong>Godzina startu</strong>. Opcjonalnie <strong>Kategoria</strong> i <strong>Klub</strong>. Pliki z Excela w polskim kodowaniu (Windows-1250) też się wczytają. Taki plik wyeksportujesz z Excela („CSV UTF-8”) albo z programu do obsługi zawodów.</p>
         <pre>Minuta startowa;Godzina startu;Imię i nazwisko;Kategoria
 00;10:00;Anna Kowalska;K21
 01;10:01;Jan Nowak;M21
 01;10:01;Zofia Wiśniewska;K14</pre>
-        <p style="margin:12px 0 0;color:var(--muted);font-size:15px">Plik zostaje w przeglądarce, nigdzie go nie wysyłamy. Przycisk „Wczytaj przykład” w zegarze pokazuje, jak to wygląda.</p>
+        <p style="margin:12px 0 0;color:var(--muted);font-size:15px">Plik zostaje w przeglądarce, nigdzie go nie wysyłamy. „Pobierz wzór CSV” i „Wczytaj przykład” znajdziesz w ustawieniach zegara.</p>
       </div>
     </section>
 

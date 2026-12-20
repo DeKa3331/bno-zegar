@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Zegar startowy BnO</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0b1411">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Zegar BnO">
+  <link rel="stylesheet" href="zegar.css">
+  <script src="app.js" defer></script>
+  <script src="zegar.js" defer></script>
+</head>
+<body data-phase="idle" data-face="minuty" data-theme="ciemny">
+  <header class="toolbar">
+    <a class="tool" href="./" aria-label="Wróć do strony zegara">←</a>
+    <span class="device">Czas urządzenia <strong id="device-time">--:--:--</strong></span>
+    <span class="spacer"></span>
+    <button class="tool" id="btn-sound" type="button" aria-pressed="true">Dźwięk: wł.</button>
+    <button class="tool" id="btn-fullscreen" type="button" aria-pressed="false">Pełny ekran</button>
+    <button class="tool primary" id="btn-settings" type="button">Ustawienia</button>
+  </header>
+
+  <main class="stage">
+    <section class="face" aria-live="off">
+      <p class="label" id="clock-label">Czas od minuty zerowej</p>
+      <div class="clock" id="clock">--:--</div>
+      <div class="bar" id="bar" role="presentation"><span></span></div>
+      <div class="readouts">
+        <div class="readout">
+          <p class="label">Minuta startowa</p>
+          <p class="value" id="slot">–</p>
+        </div>
+        <div class="readout countdown">
+          <p class="label" id="countdown-label">Do startu</p>
+          <p class="value" id="countdown">–</p>
+        </div>
+      </div>
+    </section>
+
+    <aside class="list" id="list-panel" aria-label="Lista startowa">
+      <div class="group next">
+        <h2 id="list-next-title">Następny start</h2>
+        <ul id="list-next"></ul>
+      </div>
+      <div class="group">
+        <h2 id="list-later-title">Potem</h2>
+        <ul id="list-later"></ul>
+      </div>
+      <div class="group done">
+        <h2 id="list-now-title">Wystartowali</h2>
+        <ul id="list-now"></ul>
+      </div>
+    </aside>
+  </main>
+
+  <div class="flash" id="flash" aria-hidden="true">START</div>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form id="settings-form" method="dialog" onsubmit="return false">
+      <div class="dialog-head">
+        <h1 id="settings-title">Ustawienia zegara</h1>
+        <button type="button" class="ghost" id="settings-close" aria-label="Zamknij ustawienia">✕</button>
+      </div>
+
+      <fieldset>
+        <legend>Start</legend>
+        <div class="row">
+          <label class="field">
+            <span>Minuta zerowa (pierwszy start)</span>
+            <span class="zero">
+              <button type="button" id="zero-minus" aria-label="Minuta wcześniej">−</button>
+              <input type="time" name="zero" required>
+              <button type="button" id="zero-plus" aria-label="Minuta później">+</button>
+            </span>
+          </label>
+          <label class="field">
+            <span>Starty co</span>
+            <select name="interval">
+              <option value="1">1 minutę</option>
+              <option value="2">2 minuty</option>
+              <option value="3">3 minuty</option>
+              <option value="4">4 minuty</option>
+              <option value="5">5 minut</option>
+            </select>
+          </label>
+        </div>
+        <button type="button" class="link" id="zero-soon">Ustaw start za 2 minuty (próba)</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Tarcza</legend>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="face" value="minuty"><span><strong>Minuty od startu</strong>00:00, 01:00, 02:00…</span></label>
+          <label class="choice"><input type="radio" name="face" value="godzina"><span><strong>Godzina</strong>np. 10:24:50</span></label>
+        </div>
+        <div class="row">
+          <label class="field">
+            <span>Motyw</span>
+            <select name="theme">
+              <option value="ciemny">Ciemny (wnętrze, wieczór)</option>
+              <option value="jasny">Jasny (słońce, na zewnątrz)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Korekta zegara (sekundy)</span>
+            <input type="number" name="correction" min="-300" max="300" step="1" inputmode="numeric">
+            <small>Gdy zegar urządzenia różni się od oficjalnego czasu zawodów.</small>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Sygnały dźwiękowe</legend>
+        <div class="row">
+          <label class="check"><input type="checkbox" name="sound"> Dźwięk włączony</label>
+          <label class="field">
+            <span>Krótkie piki przed startem</span>
+            <select name="preBeeps">
+              <option value="0">bez pików, tylko start</option>
+              <option value="3">ostatnie 3 sekundy</option>
+              <option value="5">ostatnie 5 sekund</option>
+              <option value="10">ostatnie 10 sekund</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <label class="field grow">
+            <span>Głośność</span>
+            <input type="range" name="volume" min="0" max="100" step="5">
+          </label>
+          <button type="button" class="secondary" id="test-sound">Próba dźwięku</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Lista startowa</legend>
+        <label class="check"><input type="checkbox" name="showList"> Pokazuj listę obok zegara</label>
+        <div class="drop" id="drop">
+          <p><strong>Przeciągnij plik CSV tutaj</strong> albo</p>
+          <label class="secondary file">Wybierz plik<input type="file" id="list-file" accept=".csv,text/csv,text/plain"></label>
+          <p class="hint">Kolumny: <em>Imię i nazwisko</em>, <em>Kategoria</em>, <em>Minuta startowa</em> lub <em>Godzina startu</em>, opcjonalnie <em>Klub</em>.</p>
+        </div>
+        <p class="list-info"><span id="list-info"></span> <button type="button" class="link" id="list-clear">Usuń listę</button></p>
+        <p class="error" id="list-error" role="alert"></p>
+        <div class="row">
+          <button type="button" class="secondary" id="list-demo">Wczytaj przykład</button>
+          <button type="button" class="secondary" id="list-template">Pobierz wzór CSV</button>
+        </div>
+        <label class="field">
+          <span>Szukaj zawodnika</span>
+          <input type="search" id="search" placeholder="Nazwisko, kategoria lub klub" autocomplete="off">
+        </label>
+        <ul class="search-results" id="search-results"></ul>
+      </fieldset>
+
+      <div class="dialog-foot">
+        <p class="error" id="form-error" role="alert"></p>
+        <button type="button" class="primary big" id="run">Uruchom zegar</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

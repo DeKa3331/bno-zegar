@@ -1,0 +1,564 @@
+// Zegar startowy BnO: one clock, configurable face, start interval, signals and start list.
+(() => {
+  "use strict";
+
+  const $ = (sel) => document.querySelector(sel);
+  const MIN = 60_000;
+  const STORE = "bno-zegar-ustawienia";
+  const LIST_STORE = "bno-zegar-lista";
+
+  /* ---------------- settings ---------------- */
+
+  const defaults = {
+    face: "minuty", // "minuty" = time since zero, "godzina" = wall clock
+    zero: "",       // "HH:MM"
+    interval: 1,    // minutes between starts
+    sound: true,
+    volume: 70,     // 0–100
+    preBeeps: 5,    // short beeps in the last N seconds (0 = none)
+    showList: true,
+    correction: 0,  // seconds added to the device clock
+    theme: "ciemny",
+  };
+  let settings = { ...defaults, ...load(STORE, {}) };
+  let list = load(LIST_STORE, null); // { name, rows: [{ minute?, time?, name, category, club }] }
+
+  // URL can preselect the face and the list (links from the old four clocks)
+  const params = new URLSearchParams(location.search);
+  if (params.get("tarcza") === "godzina" || params.get("tarcza") === "minuty") settings.face = params.get("tarcza");
+  if (params.get("lista") === "1") settings.showList = true;
+  if (params.get("lista") === "0") settings.showList = false;
+
+  function load(key, fallback) {
+    try {
+      return JSON.parse(localStorage.getItem(key)) ?? fallback;
+    } catch {
+      return fallback;
+    }
+  }
+  function save() {
+    localStorage.setItem(STORE, JSON.stringify(settings));
+  }
+  function saveList() {
+    if (list) localStorage.setItem(LIST_STORE, JSON.stringify(list));
+    else localStorage.removeItem(LIST_STORE);
+  }
+
+  /* ---------------- time helpers ---------------- */
+
+  const now = () => Date.now() + settings.correction * 1000;
+  const pad = (n) => String(n).padStart(2, "0");
+  const hhmm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const hhmmss = (d) => `${hhmm(d)}:${pad(d.getSeconds())}`;
+  const mmss = (ms) => {
+    const s = Math.floor(ms / 1000);
+    return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+  };
+
+  /** Zero time as a timestamp: today, or tomorrow if it is more than 12 h behind (night before an event). */
+  function zeroTimestamp() {
+    if (!/^\d{2}:\d{2}$/.test(settings.zero)) return null;
+    const [h, m] = settings.zero.split(":").map(Number);
+    const d = new Date(now());
+    d.setHours(h, m, 0, 0);
+    if (now() - d.getTime() > 12 * 60 * MIN) d.setDate(d.getDate() + 1);
+    return d.getTime();
+  }
+
+  /** Minutes since zero for a "HH:MM" start time. */
+  function minuteOfTime(time, zero) {
+    const [h, m] = time.split(":").map(Number);
+    const z = new Date(zero);
+    let diff = h * 60 + m - (z.getHours() * 60 + z.getMinutes());
+    if (diff < -12 * 60) diff += 24 * 60;
+    return diff;
+  }
+
+  /* ---------------- start list (CSV) ---------------- */
+
+  const COLS = {
+    minute: ["minuta startowa", "minuta", "start minute"],
+    time: ["godzina startu", "godzina", "start time"],
+    name: ["imię i nazwisko", "imie i nazwisko", "zawodnik", "nazwisko", "name"],
+    category: ["kategoria", "category", "kat"],
+    club: ["klub", "club"],
+  };
+
+  function splitLine(line, sep) {
+    const out = [];
+    let cur = "";
+    let quoted = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (quoted && line[i + 1] === '"') {
+          cur += '"';
+          i++;
+        } else quoted = !quoted;
+      } else if (ch === sep && !quoted) {
+        out.push(cur.trim());
+        cur = "";
+      } else cur += ch;
+    }
+    out.push(cur.trim());
+    return out;
+  }
+
+  function parseCsv(text, fileName) {
+    const lines = text.replace(/^\uFEFF/, "").split(/\r\n|\n|\r/).filter((l) => l.trim());
+    if (lines.length < 2) throw new Error("Plik nie zawiera zawodników.");
+    const sep = [";", "\t", ","].find((c) => lines[0].includes(c)) ?? ";";
+    const head = splitLine(lines[0], sep).map((h) => h.toLocaleLowerCase("pl"));
+    const idx = Object.fromEntries(Object.entries(COLS).map(([k, names]) => [k, head.findIndex((h) => names.includes(h))]));
+    if (idx.name < 0) throw new Error("Brak kolumny „Imię i nazwisko”.");
+    if (idx.minute < 0 && idx.time < 0) throw new Error("Brak kolumny „Minuta startowa” ani „Godzina startu”.");
+
+    const rows = [];
+    for (const [n, line] of lines.slice(1).entries()) {
+      const v = splitLine(line, sep);
+      const name = v[idx.name];
+      if (!name) continue;
+      const row = { name, category: idx.category >= 0 ? v[idx.category] ?? "" : "", club: idx.club >= 0 ? v[idx.club] ?? "" : "" };
+      const minute = idx.minute >= 0 ? v[idx.minute] : "";
+      const time = idx.time >= 0 ? v[idx.time] : "";
+      if (minute !== "" && /^-?\d+$/.test(minute)) row.minute = Number(minute);
+      else if (/^\d{1,2}:\d{2}/.test(time)) row.time = time.slice(0, 5).padStart(5, "0");
+      else throw new Error(`Wiersz ${n + 2}: brak minuty startowej lub godziny startu.`);
+      rows.push(row);
+    }
+    if (!rows.length) throw new Error("Plik nie zawiera zawodników.");
+    return { name: fileName, rows };
+  }
+
+  const DEMO = `Minuta startowa;Imię i nazwisko;Kategoria;Klub
+0;Hanna Wilgocka;K14;AZS UMCS Lublin
+0;Igor Łanowski;M16;UKS Azymut
+0;Natalia Skrzyńska;OPEN;
+1;Julia Jarzębska;K21;AZS UMCS Lublin
+1;Antoni Wrzosowicz;M14;KS Orientpark
+2;Maja Borowa;K16;AZS UMCS Lublin
+2;Kacper Leśny;M21;niezrzeszony
+3;Zofia Kompasińska;K12;UKS Kompas
+3;Tymon Mapowski;M45;AZS UMCS Lublin
+4;Lena Polanicka;K21;LKS Roztocze
+5;Oskar Gajewski;M16;UKS Azymut
+5;Iga Jeżynowa;K14;AZS UMCS Lublin`;
+
+  /** Start-list rows with their minute after zero (rows given by time are converted). */
+  function rowsWithMinute(zero) {
+    if (!list) return [];
+    return list.rows.map((r) => ({ ...r, m: r.minute ?? (zero !== null && r.time ? minuteOfTime(r.time, zero) : NaN) }));
+  }
+
+  /* ---------------- sound ---------------- */
+
+  let audio = null;
+  let gain = null;
+  function ensureAudio() {
+    if (!audio) {
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      gain = audio.createGain();
+      gain.connect(audio.destination);
+    }
+    if (audio.state === "suspended") audio.resume();
+  }
+  function beep(at, long) {
+    if (!settings.sound || !audio) return;
+    const osc = audio.createOscillator();
+    const env = audio.createGain();
+    const vol = (settings.volume / 100) * 0.9;
+    const dur = long ? 0.9 : 0.16;
+    osc.type = "square";
+    osc.frequency.value = long ? 1400 : 900;
+    env.gain.setValueAtTime(0, at);
+    env.gain.linearRampToValueAtTime(vol, at + 0.01);
+    env.gain.setValueAtTime(vol, at + dur - 0.04);
+    env.gain.linearRampToValueAtTime(0, at + dur);
+    osc.connect(env).connect(gain);
+    osc.start(at);
+    osc.stop(at + dur + 0.02);
+  }
+  let lastBeep = 0; // timestamp (whole second) of the last scheduled beep
+
+  function scheduleBeeps(t, zero, intervalMs) {
+    if (!audio || audio.state !== "running" || !settings.sound) return;
+    const next = Math.floor((t + 250) / 1000) * 1000; // the whole second coming within 250 ms
+    if (next <= lastBeep || next < t - 60) return;
+    const offset = next - zero;
+    if (offset < -intervalMs) return;
+    const pos = ((offset % intervalMs) + intervalMs) % intervalMs;
+    const isStart = pos === 0;
+    const isPre = settings.preBeeps > 0 && pos >= intervalMs - settings.preBeeps * 1000;
+    if (!isStart && !isPre) return;
+    lastBeep = next;
+    beep(audio.currentTime + Math.max(0, next - t) / 1000, isStart);
+  }
+
+  /* ---------------- wake lock & fullscreen ---------------- */
+
+  let wake = null;
+  async function keepAwake(on) {
+    try {
+      if (on && !wake && navigator.wakeLock && document.visibilityState === "visible") {
+        wake = await navigator.wakeLock.request("screen");
+        wake.addEventListener("release", () => (wake = null));
+      } else if (!on && wake) {
+        await wake.release();
+        wake = null;
+      }
+    } catch {
+      /* not supported or denied */
+    }
+  }
+  function toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  }
+
+  /* ---------------- rendering ---------------- */
+
+  const el = {
+    body: document.body,
+    clock: $("#clock"),
+    clockLabel: $("#clock-label"),
+    slot: $("#slot"),
+    countdown: $("#countdown"),
+    countdownLabel: $("#countdown-label"),
+    bar: $("#bar"),
+    flash: $("#flash"),
+    next: $("#list-next"),
+    nextTitle: $("#list-next-title"),
+    now: $("#list-now"),
+    nowTitle: $("#list-now-title"),
+    later: $("#list-later"),
+    laterTitle: $("#list-later-title"),
+    listPanel: $("#list-panel"),
+    deviceTime: $("#device-time"),
+    status: $("#status"),
+  };
+
+  let running = false;
+  let lastSlot = null;
+  let flashUntil = 0;
+  let lastListKey = "";
+
+  function setText(node, text) {
+    if (node && node.textContent !== text) node.textContent = text;
+  }
+
+  function renderPeople(container, rows) {
+    container.replaceChildren(
+      ...(rows.length
+        ? rows.map((r) => {
+            const li = document.createElement("li");
+            const name = document.createElement("span");
+            name.className = "who";
+            name.textContent = r.name;
+            const meta = document.createElement("span");
+            meta.className = "cat";
+            meta.textContent = r.category || "";
+            li.append(name, meta);
+            if (r.club) {
+              const club = document.createElement("span");
+              club.className = "club";
+              club.textContent = r.club;
+              li.append(club);
+            }
+            return li;
+          })
+        : [Object.assign(document.createElement("li"), { className: "empty", textContent: "nikt" })]),
+    );
+  }
+
+  function tick() {
+    const t = now();
+    const zero = zeroTimestamp();
+    const intervalMs = settings.interval * MIN;
+    const d = new Date(t);
+    setText(el.deviceTime, hhmmss(d));
+
+    if (!running || zero === null) {
+      el.body.dataset.phase = "idle";
+      setText(el.clock, settings.face === "godzina" ? hhmmss(d) : "--:--");
+      setText(el.clockLabel, settings.face === "godzina" ? "Godzina" : "Czas od minuty zerowej");
+      setText(el.slot, "–");
+      setText(el.countdown, "–");
+      setText(el.countdownLabel, "Do startu");
+      el.bar.style.setProperty("--p", "0");
+      requestAnimationFrame(tick);
+      return;
+    }
+
+    const offset = t - zero;
+    const before = offset < 0;
+    const pos = before ? 0 : offset % intervalMs;
+    const remaining = before ? -offset : intervalMs - pos;
+    const slot = before ? null : Math.floor(offset / intervalMs) * settings.interval; // minute number of the current slot
+    const nextMinute = before ? 0 : slot + settings.interval;
+
+    // clock face
+    if (settings.face === "godzina") {
+      setText(el.clock, hhmmss(d));
+      setText(el.clockLabel, "Godzina");
+    } else {
+      setText(el.clock, before ? `−${mmss(-offset + 999)}` : mmss(offset));
+      setText(el.clockLabel, before ? "Do minuty zerowej" : "Czas od minuty zerowej");
+    }
+
+    // start flash on every boundary
+    if (!before && slot !== lastSlot) {
+      if (lastSlot !== null || pos < 1500) flashUntil = t + 1500;
+      lastSlot = slot;
+    }
+    const flashing = t < flashUntil;
+    const lastSeconds = remaining <= Math.max(settings.preBeeps, 5) * 1000;
+    el.body.dataset.phase = flashing ? "start" : before ? "before" : lastSeconds ? "soon" : "running";
+
+    setText(el.slot, before ? "–" : pad(slot));
+    const secs = Math.ceil(remaining / 1000);
+    setText(el.countdown, lastSeconds ? String(secs) : mmss(remaining + 999));
+    setText(el.countdownLabel, `Do startu minuty ${pad(nextMinute)}`);
+    el.bar.style.setProperty("--p", before ? "0" : String(pos / intervalMs));
+
+    // start list
+    if (settings.showList && list) {
+      const rows = rowsWithMinute(zero);
+      // everyone whose minute falls in this start slot (matters when starts are every 2+ minutes)
+      const at = (m) => rows.filter((r) => r.m >= m && r.m < m + settings.interval);
+      const later = nextMinute + settings.interval;
+      const key = `${nextMinute}|${list.rows.length}|${settings.interval}`;
+      if (key !== lastListKey) {
+        lastListKey = key;
+        setText(el.nextTitle, `Minuta ${pad(nextMinute)} · ${hhmm(new Date(zero + nextMinute * MIN))}`);
+        renderPeople(el.next, at(nextMinute));
+        setText(el.laterTitle, `Potem: minuta ${pad(later)}`);
+        renderPeople(el.later, at(later));
+        el.nowTitle.parentElement.hidden = before;
+        if (!before) {
+          setText(el.nowTitle, `Wystartowali: minuta ${pad(slot)}`);
+          renderPeople(el.now, at(slot));
+        }
+      }
+    }
+
+    scheduleBeeps(t, zero, intervalMs);
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------------- controls ---------------- */
+
+  const form = $("#settings-form");
+  const dialog = $("#settings");
+
+  function applyUi() {
+    el.body.dataset.face = settings.face;
+    el.body.dataset.theme = settings.theme;
+    el.body.classList.toggle("has-list", settings.showList && !!list);
+    el.body.classList.toggle("is-running", running);
+    $("#btn-sound").setAttribute("aria-pressed", String(settings.sound));
+    $("#btn-sound").textContent = settings.sound ? "Dźwięk: wł." : "Dźwięk: wył.";
+    $("#run").textContent = running ? "Zatrzymaj zegar" : "Uruchom zegar";
+    $("#list-info").textContent = list ? `${list.name} · ${list.rows.length} zawodników` : "Nie wczytano listy.";
+    $("#list-clear").hidden = !list;
+    lastListKey = "";
+    renderSearch();
+  }
+
+  function fillForm() {
+    form.face.value = settings.face;
+    form.zero.value = settings.zero;
+    form.interval.value = String(settings.interval);
+    form.preBeeps.value = String(settings.preBeeps);
+    form.volume.value = String(settings.volume);
+    form.sound.checked = settings.sound;
+    form.showList.checked = settings.showList;
+    form.correction.value = String(settings.correction);
+    form.theme.value = settings.theme;
+  }
+
+  form.addEventListener("input", () => {
+    settings = {
+      ...settings,
+      face: form.face.value,
+      zero: form.zero.value,
+      interval: Math.min(10, Math.max(1, Number(form.interval.value) || 1)),
+      preBeeps: Number(form.preBeeps.value),
+      volume: Number(form.volume.value),
+      sound: form.sound.checked,
+      showList: form.showList.checked,
+      correction: Math.max(-300, Math.min(300, Number(form.correction.value) || 0)),
+      theme: form.theme.value,
+    };
+    save();
+    applyUi();
+  });
+
+  function shiftZero(minutes) {
+    const base = zeroTimestamp() ?? Math.ceil(now() / MIN) * MIN;
+    settings.zero = hhmm(new Date(base + minutes * MIN));
+    form.zero.value = settings.zero;
+    save();
+    applyUi();
+  }
+  $("#zero-minus").addEventListener("click", () => shiftZero(-1));
+  $("#zero-plus").addEventListener("click", () => shiftZero(1));
+  $("#zero-soon").addEventListener("click", () => {
+    settings.zero = hhmm(new Date(Math.ceil(now() / MIN) * MIN + 2 * MIN));
+    form.zero.value = settings.zero;
+    save();
+    applyUi();
+  });
+
+  function start() {
+    if (!zeroTimestamp()) {
+      $("#form-error").textContent = "Ustaw minutę zerową.";
+      form.zero.focus();
+      return;
+    }
+    $("#form-error").textContent = "";
+    ensureAudio();
+    running = true;
+    lastSlot = null;
+    lastBeep = 0;
+    keepAwake(true);
+    dialog.close();
+    applyUi();
+  }
+  function stop() {
+    running = false;
+    keepAwake(false);
+    applyUi();
+  }
+
+  $("#run").addEventListener("click", () => (running ? stop() : start()));
+  $("#btn-settings").addEventListener("click", () => {
+    fillForm();
+    dialog.showModal();
+  });
+  $("#settings-close").addEventListener("click", () => dialog.close());
+  $("#btn-fullscreen").addEventListener("click", toggleFullscreen);
+  $("#btn-sound").addEventListener("click", () => {
+    settings.sound = !settings.sound;
+    if (settings.sound) ensureAudio();
+    save();
+    fillForm();
+    applyUi();
+  });
+  $("#test-sound").addEventListener("click", () => {
+    ensureAudio();
+    const t0 = audio.currentTime + 0.05;
+    [0, 1, 2].forEach((i) => beep(t0 + i, false));
+    beep(t0 + 3, true);
+  });
+
+  document.addEventListener("visibilitychange", () => running && keepAwake(document.visibilityState === "visible"));
+  document.addEventListener("fullscreenchange", () =>
+    $("#btn-fullscreen").setAttribute("aria-pressed", String(!!document.fullscreenElement)),
+  );
+
+  // hide the toolbar while running when the mouse is still
+  let idleTimer = 0;
+  const wakeUi = () => {
+    el.body.classList.remove("ui-idle");
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => running && !dialog.open && el.body.classList.add("ui-idle"), 3000);
+  };
+  ["mousemove", "pointerdown", "keydown", "touchstart"].forEach((e) => document.addEventListener(e, wakeUi, { passive: true }));
+
+  /* ---------------- start list controls ---------------- */
+
+  function setListError(msg) {
+    $("#list-error").textContent = msg;
+  }
+  async function readFile(file) {
+    try {
+      const buf = await file.arrayBuffer();
+      let text = new TextDecoder("utf-8", { fatal: true }).decode(buf).toString();
+      list = parseCsv(text, file.name);
+    } catch (err) {
+      if (err instanceof TypeError) {
+        // not UTF-8: Excel often saves CSV in Windows-1250
+        try {
+          list = parseCsv(new TextDecoder("windows-1250").decode(await file.arrayBuffer()), file.name);
+        } catch (e2) {
+          return setListError(e2.message);
+        }
+      } else return setListError(err.message);
+    }
+    setListError("");
+    settings.showList = true;
+    save();
+    saveList();
+    fillForm();
+    applyUi();
+  }
+
+  $("#list-file").addEventListener("change", (e) => e.target.files[0] && readFile(e.target.files[0]));
+  $("#list-demo").addEventListener("click", () => {
+    list = parseCsv(DEMO, "Przykładowa lista");
+    settings.showList = true;
+    setListError("");
+    save();
+    saveList();
+    fillForm();
+    applyUi();
+  });
+  $("#list-clear").addEventListener("click", () => {
+    list = null;
+    saveList();
+    applyUi();
+  });
+  $("#list-template").addEventListener("click", () => {
+    const blob = new Blob(["\uFEFFMinuta startowa;Imię i nazwisko;Kategoria;Klub\n0;Anna Kowalska;K21;AZS UMCS Lublin\n1;Jan Nowak;M21;\n"], {
+      type: "text/csv;charset=utf-8",
+    });
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "lista-startowa-wzor.csv" });
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  const drop = $("#drop");
+  ["dragenter", "dragover"].forEach((ev) =>
+    drop.addEventListener(ev, (e) => {
+      e.preventDefault();
+      drop.classList.add("over");
+    }),
+  );
+  ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, () => drop.classList.remove("over")));
+  drop.addEventListener("drop", (e) => {
+    e.preventDefault();
+    const f = e.dataTransfer.files[0];
+    if (f) readFile(f);
+  });
+
+  // search a runner: shows their start minute and time
+  const search = $("#search");
+  function renderSearch() {
+    const out = $("#search-results");
+    const q = search.value.trim().toLocaleLowerCase("pl");
+    if (!list || q.length < 2) return out.replaceChildren();
+    const zero = zeroTimestamp();
+    const hits = rowsWithMinute(zero)
+      .filter((r) => `${r.name} ${r.category} ${r.club}`.toLocaleLowerCase("pl").includes(q))
+      .slice(0, 8);
+    out.replaceChildren(
+      ...(hits.length
+        ? hits.map((r) => {
+            const li = document.createElement("li");
+            const when = Number.isNaN(r.m) ? r.time ?? "?" : `minuta ${pad(r.m)}${zero !== null ? ` · ${hhmm(new Date(zero + r.m * MIN))}` : ""}`;
+            li.textContent = `${r.name} (${r.category || "—"}): ${when}`;
+            return li;
+          })
+        : [Object.assign(document.createElement("li"), { textContent: "Brak zawodnika o takim nazwisku." })]),
+    );
+  }
+  search.addEventListener("input", renderSearch);
+
+  /* ---------------- boot ---------------- */
+
+  if (!settings.zero) settings.zero = hhmm(new Date(Math.ceil(now() / MIN) * MIN + 5 * MIN));
+  fillForm();
+  applyUi();
+  dialog.showModal();
+  requestAnimationFrame(tick);
+})();

@@ -1,10 +1,13 @@
 // Offline cache for the start clock. Bump VERSION whenever a file changes, so phones fetch the new copy.
-const VERSION = "zegar-v1";
+const VERSION = "zegar-v2";
 const FILES = [
   "./",
   "./index.html",
   "./app.js",
   "./manifest.webmanifest",
+  "./zegar.html",
+  "./zegar.css",
+  "./zegar.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
