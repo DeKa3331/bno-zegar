@@ -251,3 +251,26 @@ html:fullscreen .group.next .who { font-size: clamp(20px, 1.9vw, 32px); }
 /* toolbar under the clock (it hides after a few seconds anyway) */
 .toolbar { order: 2; padding: 10px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
 .stage { order: 1; padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: 0; }
+
+/* full-height layout: the toolbar floats at the bottom of the clock column, level with the last list row */
+:root { --list-w: clamp(280px, 30vw, 500px); --gap: clamp(12px, 2vw, 28px); }
+html:fullscreen { --list-w: clamp(240px, 22vw, 400px); }
+@media (display-mode: fullscreen), (display-mode: standalone) { :root { --list-w: clamp(240px, 22vw, 400px); } }
+body.has-list .stage, html:fullscreen body.has-list .stage { grid-template-columns: minmax(0, 1fr) var(--list-w); column-gap: var(--gap); }
+.stage { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.toolbar {
+  position: fixed; z-index: 3; bottom: max(16px, env(safe-area-inset-bottom)); left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right)); padding: 0; justify-content: flex-end;
+}
+body.has-list .toolbar { right: calc(max(16px, env(safe-area-inset-right)) + var(--list-w) + var(--gap)); }
+.toolbar .spacer { display: none; }
+.toolbar .device { margin-right: auto; }
+
+/* next start: just the big green minute, on the right */
+.group.next h2 { justify-content: flex-end; }
+.group.next h2 .at { display: none; }
+
+@media (max-width: 820px), (orientation: portrait) {
+  .toolbar { position: static; order: 2; padding: 10px 16px max(12px, env(safe-area-inset-bottom)); }
+  body.has-list .toolbar { right: auto; }
+}
