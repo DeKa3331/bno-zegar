@@ -237,8 +237,8 @@
     nextTitle: $("#list-next-title"),
     now: $("#list-now"),
     nowTitle: $("#list-now-title"),
-    later: $("#list-later"),
-    laterTitle: $("#list-later-title"),
+    nextMin: $("#list-next-min"),
+    upcoming: $("#list-upcoming"),
     listPanel: $("#list-panel"),
     deviceTime: $("#device-time"),
     status: $("#status"),
@@ -336,10 +336,25 @@
       const key = `${nextMinute}|${list.rows.length}|${settings.interval}`;
       if (key !== lastListKey) {
         lastListKey = key;
-        setText(el.nextTitle, `Minuta ${pad(nextMinute)} · ${hhmm(new Date(zero + nextMinute * MIN))}`);
+        setText(el.nextMin, pad(nextMinute));
+        setText(el.nextTitle, `${before ? "Pierwszy start" : "Następny start"} · ${hhmm(new Date(zero + nextMinute * MIN))}`);
         renderPeople(el.next, at(nextMinute));
-        setText(el.laterTitle, `Potem: minuta ${pad(later)}`);
-        renderPeople(el.later, at(later));
+        // the three slots after that, smaller
+        el.upcoming.replaceChildren(
+          ...[1, 2, 3].map((k) => {
+            const m = nextMinute + k * settings.interval;
+            const box = document.createElement("div");
+            box.className = "group small";
+            const h = document.createElement("h2");
+            const num = Object.assign(document.createElement("span"), { className: "min", textContent: pad(m) });
+            const time = Object.assign(document.createElement("span"), { className: "at", textContent: hhmm(new Date(zero + m * MIN)) });
+            h.append(num, time);
+            const ul = document.createElement("ul");
+            renderPeople(ul, at(m));
+            box.append(h, ul);
+            return box;
+          }),
+        );
       }
     }
 
