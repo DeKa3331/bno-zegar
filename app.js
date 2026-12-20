@@ -38,3 +38,13 @@
   if (matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone)
     document.documentElement.setAttribute("data-installed", "");
 })();
+
+// when a new version of the app takes over, reload once so the page shows it right away
+if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (reloaded) return;
+    reloaded = true;
+    location.reload();
+  });
+}
