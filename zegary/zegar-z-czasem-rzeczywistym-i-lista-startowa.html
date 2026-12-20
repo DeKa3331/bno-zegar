@@ -1,0 +1,913 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Zegar z czasem rzeczywistym i listą startową</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --yellow: #ffea24;
+      --green: #70ff39;
+      --red: #ff5252;
+      --cyan: #00e5ff;
+      --muted: #b6b6ad;
+      --line: #39392e;
+      --panel: #11110e;
+      --side: clamp(1rem, 4vw, 3.75rem);
+      font: 16px/1.4 system-ui, sans-serif;
+      background: #000;
+      color: #f5f5ee;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: env(safe-area-inset-top) max(var(--side), env(safe-area-inset-right))
+        env(safe-area-inset-bottom) max(var(--side), env(safe-area-inset-left));
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem;
+      padding: 1.15rem 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    h1 { margin: 0; font-size: clamp(1rem, 2.4vw, 1.35rem); font-weight: 720; }
+
+    button, input { font: inherit; }
+
+    button {
+      min-height: 44px;
+      padding: .6rem .9rem;
+      border: 1px solid var(--line);
+      border-radius: .45rem;
+      background: #171714;
+      color: #f5f5ee;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) { background: #272722; }
+    button:disabled { opacity: .48; cursor: default; }
+    :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+    .display {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(13rem, 29%, 29rem);
+      gap: clamp(.85rem, 2.4vw, 2.6rem);
+      padding: clamp(1.5rem, 4vh, 3rem) 0;
+    }
+
+    .clock-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(1rem, 3.5vh, 3rem);
+      min-width: 0;
+    }
+
+    .wall-clock { width: 100%; text-align: center; }
+    .clock-face { container-type: inline-size; }
+
+    .label {
+      color: var(--muted);
+      font-size: clamp(.68rem, 1.6vw, .875rem);
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .digits {
+      color: var(--yellow);
+      font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    #clock {
+      display: block;
+      font-size: min(13.5vw, 16rem);
+      font-size: min(22.8cqw, 16rem);
+      line-height: 1.06;
+      letter-spacing: -.075em;
+      text-indent: -.075em;
+    }
+
+    .readouts {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(.5rem, 2vw, 1.4rem);
+      width: min(100%, 58rem);
+    }
+
+    .readout {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-width: 0;
+      padding: .85rem .35rem;
+      border: 1px solid var(--line);
+      border-radius: .65rem;
+      background: #070706;
+      text-align: center;
+    }
+
+    .readout[data-active] { border-color: var(--cyan); }
+    .readout[data-active] .label { color: var(--cyan); }
+
+    .readout .digits {
+      display: block;
+      font-size: clamp(2rem, 7.5vw, 6.4rem);
+      line-height: 1.06;
+      letter-spacing: -.05em;
+    }
+
+    .clock-return { color: inherit; text-decoration: none; }
+    .clock-return:hover { text-decoration: underline; }
+    :is(.app:fullscreen, .presentation .app) .clock-return { visibility: hidden; }
+    #minute { color: var(--muted); }
+    #minute[data-phase="before"], #clock[data-phase="before"] { color: var(--red); }
+    #minute[data-phase="active"] { color: var(--green); }
+    #clock[data-phase="active"] { color: var(--yellow); }
+    #clock[data-phase="idle"] { color: var(--muted); }
+    #countdown { color: var(--cyan); }
+    body[data-clock="relative"] #minute-panel { display: none; }
+    body[data-clock="relative"] .readouts { grid-template-columns: minmax(0, 1fr); }
+    body[data-clock="relative"] #clock {
+      font-size: min(calc(170cqw / var(--clock-length, 6)), 16rem);
+    }
+    :is(.app:fullscreen, .presentation .app) #clock[data-phase] {
+      font-size: min(calc(170cqw / var(--clock-length, 6)), 98cqh);
+    }
+    #countdown[data-start] { font-size: clamp(1.7rem, 6.6vw, 5.55rem); }
+
+    .start-panel {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      padding: clamp(.65rem, 1.7vw, 1.5rem);
+      border: 1px solid var(--line);
+      border-radius: .65rem;
+      background: #070706;
+    }
+
+    .start-panel[data-start] { border-color: var(--yellow); }
+    .start-title { margin: 0; }
+    .start-slot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .65rem; }
+    #start-time { font-size: clamp(1.5rem, 4vw, 3.65rem); line-height: 1.15; }
+    #start-minute { color: var(--green); font-size: .85rem; }
+
+    .athletes {
+      margin: .55rem 0 0;
+      padding: 0;
+      list-style: none;
+      max-height: min(42vh, 27rem);
+      overflow: auto;
+    }
+
+    .athlete {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+      align-items: baseline;
+      gap: .55rem;
+      padding-block: clamp(.38rem, 1.1vh, .85rem);
+      border-top: 1px solid var(--line);
+      overflow-wrap: anywhere;
+    }
+
+    .athlete-name { font-size: clamp(.93rem, 1.85vw, 1.85rem); font-weight: 720; }
+    .athlete-category { max-width: 7rem; color: var(--green); font-size: clamp(.78rem, 1.4vw, 1.25rem); font-weight: 720; }
+    .athlete-empty { grid-template-columns: 1fr; color: var(--muted); }
+
+    .setup {
+      width: min(100%, 74rem);
+      margin: 0 auto clamp(1rem, 3vh, 2rem);
+      padding: clamp(.85rem, 2.2vw, 1.35rem);
+      border: 1px solid var(--line);
+      border-radius: .65rem;
+      background: var(--panel);
+    }
+
+    form, .actions { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
+    form { column-gap: 1rem; }
+    .time-field { display: grid; gap: .3rem; font-weight: 650; }
+
+    input[type="time"] {
+      width: 9.5rem;
+      min-height: 44px;
+      padding: .4rem .65rem;
+      background: #050504;
+      border: 1px solid #525246;
+      border-radius: .45rem;
+      color: #f5f5ee;
+      font-weight: 550;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .primary { border-color: var(--yellow); background: var(--yellow); color: #141300; }
+    .primary:hover:not(:disabled) { background: #fff26c; }
+    #sound[aria-pressed="false"] { color: var(--muted); }
+
+    .feedback { margin: .65rem 0 0; color: var(--muted); font-size: .88rem; }
+    .feedback:empty { display: none; }
+
+    .list-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .45rem .8rem;
+      margin-top: .8rem;
+      padding-top: .8rem;
+      border-top: 1px solid var(--line);
+    }
+
+    .list-controls .feedback { margin: 0; }
+
+    @media (max-width: 640px) {
+      .display { grid-template-columns: minmax(0, 1fr); }
+      #clock { font-size: 17vw; font-size: 22.8cqw; }
+    }
+
+    @media (max-width: 450px) {
+      .topbar { padding: .75rem 0; }
+      #fullscreen { font-size: .85rem; }
+      .readout { padding-block: .75rem; }
+    }
+
+    @media (max-height: 560px) and (orientation: landscape) {
+      .topbar { padding: .3rem 0; }
+      .display { padding: .65rem 0; }
+      .clock-stack { gap: .6rem; }
+      #clock { font-size: min(13.5vw, 28vh); font-size: min(22.8cqw, 28vh); }
+      .readout { padding-block: .3rem; }
+      .readout .digits { font-size: min(7vw, 14vh); }
+      #countdown[data-start] { font-size: min(6.6vw, 12vh); }
+      .setup { margin-bottom: .65rem; padding-block: .5rem; }
+    }
+
+    :is(.app:fullscreen, .presentation .app) {
+      --side: clamp(.4rem, 1.4vw, 1.75rem);
+      height: 100vh;
+      height: 100dvh;
+      min-height: 0;
+      background: #000;
+    }
+
+    :is(.app:fullscreen, .presentation .app) .topbar {
+      flex: none;
+      padding-block: clamp(.2rem, 1vh, .85rem);
+    }
+
+    :is(.app:fullscreen, .presentation .app) .setup { display: none; }
+
+    :is(.app:fullscreen, .presentation .app) .display {
+      flex: 1 1 0;
+      min-height: 0;
+      padding-block: clamp(.35rem, 1.3vh, 1rem);
+    }
+
+    :is(.app:fullscreen, .presentation .app) .clock-stack {
+      min-height: 0;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) clamp(3.75rem, 22vh, 13rem);
+      grid-template-rows: minmax(0, 1fr) clamp(3.75rem, 22dvh, 13rem);
+      align-items: stretch;
+      justify-content: stretch;
+      gap: clamp(.35rem, 1.5vh, 1.25rem);
+    }
+
+    :is(.app:fullscreen, .presentation .app) .wall-clock {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    :is(.app:fullscreen, .presentation .app) .clock-face {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      container-type: size;
+    }
+
+    :is(.app:fullscreen, .presentation .app) #clock {
+      font-size: min(14vw, 48vh);
+      /* Fit all eight characters to both dimensions of the clock face. */
+      font-size: min(22.8cqw, 98cqh);
+      line-height: 1;
+    }
+
+    :is(.app:fullscreen, .presentation .app) .readouts {
+      justify-self: center;
+      width: min(100%, 74rem);
+    }
+
+    :is(.app:fullscreen, .presentation .app) .readout {
+      min-height: 0;
+      padding-block: clamp(.15rem, 1vh, .75rem);
+    }
+
+    :is(.app:fullscreen, .presentation .app) .readout .digits {
+      font-size: min(8vw, 12vh, 8rem);
+    }
+
+    :is(.app:fullscreen, .presentation .app) #countdown[data-start] {
+      font-size: min(7vw, 10.5vh, 7rem);
+    }
+
+    :is(.app:fullscreen, .presentation .app) .athletes { max-height: none; }
+
+    @media (max-width: 640px) {
+      :is(.app:fullscreen, .presentation .app) .display {
+        grid-template-rows: minmax(0, 1fr) clamp(8rem, 42%, 24rem);
+        gap: .5rem;
+      }
+
+      :is(.app:fullscreen, .presentation .app) .clock-stack {
+        grid-template-rows: minmax(0, 1fr) clamp(3.75rem, 16vh, 8rem);
+      }
+
+      :is(.app:fullscreen, .presentation .app) #clock {
+        font-size: min(21vw, 32vh);
+        font-size: min(22.8cqw, 98cqh);
+      }
+    }
+  
+    .roster-file-button { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: .45rem; background: #171714; font-weight: 650; }
+    .roster-file-button:hover { background: #272722; }
+    .roster-file-button:focus-within { outline: 2px solid #fff; outline-offset: 3px; }
+    .roster-file-button input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .roster-file-button:has(input:disabled) { opacity: .48; }
+  </style>
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#087f5b">
+  <link rel="icon" href="../icons/icon-192.png">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <script src="../app.js" defer></script>
+</head>
+<body data-clock="local">
+  <main class="app" id="app">
+    <header class="topbar">
+      <h1><a class="clock-return" href="../" target="_top">← Wybierz zegar</a></h1>
+      <button type="button" id="fullscreen" aria-pressed="false">Pełny ekran</button>
+    </header>
+
+    <section class="display" aria-label="Wyświetlacz zegara">
+      <div class="clock-stack">
+        <div class="wall-clock">
+          <div class="label" id="clock-label">Godzina lokalna</div>
+          <div class="clock-face">
+            <div class="digits" id="clock" aria-describedby="clock-label">--:--</div>
+          </div>
+        </div>
+        <div class="readouts">
+          <div class="readout" id="minute-panel">
+            <div class="label" id="minute-label">Minuta startowa</div>
+            <div class="digits" id="minute" aria-describedby="minute-label">–</div>
+          </div>
+          <div class="readout" id="countdown-panel">
+            <div class="label" id="countdown-label">Odliczanie</div>
+            <div class="digits" id="countdown" aria-describedby="countdown-label">–</div>
+          </div>
+        </div>
+      </div>
+      <aside class="start-panel" id="start-panel" aria-labelledby="start-title" aria-live="polite">
+        <h2 class="label start-title" id="start-title">Najbliższy start</h2>
+        <div class="start-slot">
+          <span class="digits" id="start-time"></span>
+          <span id="start-minute"></span>
+        </div>
+        <ul class="athletes" id="athletes" aria-label="Zawodnicy"></ul>
+      </aside>
+    </section>
+
+    <section class="setup" aria-label="Ustawienia zegara">
+      <form id="settings">
+        <label class="time-field" for="zero-time">
+          Minuta zerowa
+          <input type="time" id="zero-time" required>
+        </label>
+        <div class="actions">
+          <button class="primary" type="submit" id="run">Uruchom zegar</button>
+          <button type="button" id="sound" aria-pressed="true">Dźwięk</button>
+          <button type="button" id="test">Próba dźwięku</button>
+        </div>
+      </form>
+      <p class="feedback" id="feedback" aria-live="polite"></p>
+      <div class="list-controls" aria-label="Lista startowa">
+        <button id="download-list" type="button">Pobierz listę CSV</button>
+        <label class="roster-file-button">
+          <input id="list-file" type="file" accept=".csv,text/csv,text/plain" aria-label="Wczytaj listę CSV">
+          <span aria-hidden="true">Wczytaj listę CSV</span>
+        </label>
+        <button id="demo-list" type="button">Wczytaj przykład</button>
+        <p class="feedback" id="list-feedback" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+
+  <script>(() => {
+'use strict';
+const _z0 = 1000;
+const _z1 = 60 * _z0;
+const _z2 = 10 * _z0;
+const _z3 = 180;
+const _z4 = 24 * 60;
+const _z5 = ['Minuta startowa', 'Godzina startu', 'Imię i nazwisko', 'Kategoria'];
+const _z6 = `${_z5.join(';')}
+00;18:30;Hanna Wilgocka;K14
+00;18:30;Igor Łanowski;M16
+00;18:30;Natalia Skrzyńska;OPEN
+01;18:31;Lena Czeremchowska;K12
+01;18:31;Filip Łęgowski;M21
+02;18:32;Julia Jarzębska;K21
+02;18:32;Antoni Wrzosowicz;M14
+03;18:33;Zofia Ręborska;K16
+03;18:33;Kacper Jodłowski;M12
+04;18:34;Maja Sosenko;K14
+04;18:34;Mikołaj Ścieżkowski;M21
+04;18:34;Tomasz Zaroślicki;M45
+05;18:35;Alicja Brzezińska;K35
+05;18:35;Oskar Modrzewski;M16
+06;18:36;Emilia Polanowska;K21
+06;18:36;Wiktor Dąbrowski;M14
+07;18:37;Iga Cisowska;K12
+07;18:37;Leon Kruszynowski;OPEN`;
+const _z7 = document.body.getAttribute('data-clock') === 'relative';
+const _z8 = document.getElementById('app');
+const _z9 = document.getElementById('fullscreen');
+const _za = document.getElementById('clock');
+const _zb = document.getElementById('minute');
+const _zc = document.getElementById('countdown');
+const _zd = document.getElementById('countdown-panel');
+const _ze = document.getElementById('settings');
+const _zf = document.getElementById('zero-time');
+const _zg = document.getElementById('run');
+const _zh = document.getElementById('sound');
+const _zi = document.getElementById('test');
+const _zj = document.getElementById('feedback');
+const _zk = document.getElementById('start-panel');
+const _zl = document.getElementById('start-title');
+const _zm = document.getElementById('start-time');
+const _zn = document.getElementById('start-minute');
+const _zo = document.getElementById('athletes');
+const _zp = document.getElementById('list-file');
+const _zr = document.getElementById('demo-list');
+const _zs = document.getElementById('list-feedback');
+let _zt = null;
+let _zu = true;
+let _zv;
+let _zw = -Infinity;
+let _zx;
+let _zy;
+let _zz = false;
+let _z10 = [];
+let _z11;
+const _z12 = new Set();
+function _z13(value) {
+return String(value).padStart(2, '0');
+}
+function _z14(date) {
+return [date.getHours(), date.getMinutes(), date.getSeconds()].map(_z13).join(':');
+}
+function _z15(element, value) {
+if (element.textContent !== value) element.textContent = value;
+}
+function _z16(time) {
+if (!/^(?:[01]?\d|2[0-3]):[0-5]\d(?::00)?$/.test(time)) return null;
+const [hours, minutes] = time.split(':').map(Number);
+return hours * 60 + minutes;
+}
+function _z17(minutes) {
+const dayPosition = ((minutes % _z4) + _z4) % _z4;
+return `${_z13(Math.floor(dayPosition / 60))}:${_z13(dayPosition % 60)}`;
+}
+function _z18(line, separator) {
+const fields = [];
+let value = '';
+let quoted = false;
+for (let index = 0; index < line.length; index++) {
+const character = line[index];
+if (character === '"' && quoted && line[index + 1] === '"') {
+value += '"';
+index++;
+} else if (character === '"') {
+quoted = !quoted;
+} else if (character === separator && !quoted) {
+fields.push(value.trim());
+value = '';
+} else {
+value += character;
+}
+}
+if (quoted) throw new Error('Zamknij cudzysłów w danych CSV.');
+fields.push(value.trim());
+return fields;
+}
+function _z19(text, referenceTime = null) {
+const [header = '', ...rows] = text.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/).filter(line => line.trim());
+const separator = [';', ',', '\t'].find(character => header.includes(character)) ?? ';';
+const fields = _z18(header, separator).map(field => field.toLocaleLowerCase('pl'));
+const [offsetIndex, timeIndex, nameIndex, categoryIndex] = _z5.map(column => fields.indexOf(column.toLocaleLowerCase('pl')));
+if ((offsetIndex < 0 && timeIndex < 0) || nameIndex < 0 || categoryIndex < 0) {
+throw new Error('CSV musi zawierać „Godzina startu” lub „Minuta startowa”, a także „Imię i nazwisko” oraz „Kategoria”.');
+}
+if (!rows.length) throw new Error('Lista nie zawiera zawodników.');
+let firstMinute = referenceTime === null ? null : _z16(referenceTime);
+let earliest = _z4;
+const entries = [];
+for (const [index, row] of rows.entries()) {
+const values = _z18(row, separator);
+const offsetText = values[offsetIndex] ?? '';
+const offset = Number(offsetText);
+const time = values[timeIndex] ?? '';
+const minutes = _z16(time);
+const name = values[nameIndex];
+const category = values[categoryIndex];
+if (!name || !category || (offsetIndex >= 0 && (!/^\d+$/.test(offsetText) || !Number.isSafeInteger(offset)))) {
+throw new Error('Sprawdź minutę, nazwisko i kategorię w wierszu danych ' + (index + 1) + '.');
+}
+if ((offsetIndex < 0 || time) && minutes === null) {
+throw new Error('Sprawdź godzinę w wierszu danych ' + (index + 1) + '.');
+}
+if (minutes !== null) {
+earliest = Math.min(earliest, minutes);
+if (offsetIndex >= 0) {
+const suggestedZero = (minutes - offset % _z4 + _z4) % _z4;
+if (firstMinute !== null && firstMinute !== suggestedZero) {
+throw new Error('Godzina i minuta startowa nie zgadzają się w wierszu danych ' + (index + 1) + '.');
+}
+firstMinute = suggestedZero;
+}
+}
+entries.push({ offset, minutes, name, category });
+}
+if (offsetIndex < 0 && firstMinute === null) firstMinute = earliest;
+const groups = new Map();
+for (const { offset, minutes, name, category } of entries) {
+const slot = offsetIndex < 0 ? (minutes - firstMinute + _z4) % _z4 : offset;
+if (!groups.has(slot)) groups.set(slot, []);
+groups.get(slot).push({ name, category });
+}
+return {
+firstMinute: firstMinute === null ? null : _z17(firstMinute),
+count: entries.length,
+groups: Array.from(groups, ([offset, runners]) => ({ offset, runners })).sort((a, b) => a.offset - b.offset),
+};
+}
+function _z1a(list, label) {
+if (_zt === null && list.firstMinute !== null) _zf.value = list.firstMinute;
+_z10 = list.groups;
+_z11 = undefined;
+_zs.textContent = `${label} · ${list.count} os.`;
+_z1d(Date.now());
+}
+function _z1b(value) {
+const safe = /^[=+@-]/.test(value) ? `'${value}` : value;
+return `"${safe.replaceAll('"', '""')}"`;
+}
+function _z1c() {
+const firstMinute = _z16(_zf.value);
+if (!_z7 && firstMinute === null) return null;
+const lines = [[_z5[_z7 ? 0 : 1], ..._z5.slice(2)].join(';')];
+for (const { offset, runners } of _z10) {
+const time = _z7 ? _z13(offset) : _z17(firstMinute + (offset % _z4));
+for (const { name, category } of runners) {
+lines.push([time, _z1b(name), _z1b(category)].join(';'));
+}
+}
+return `\uFEFF${lines.join('\r\n')}\r\n`;
+}
+function _z1d(now) {
+const running = _zt !== null;
+const elapsed = running ? now - _zt : 0;
+const firstEligible = Math.max(0, Math.ceil((elapsed - _z0 + 1) / _z1));
+const group = _z10.find(({ offset }) => offset >= firstEligible);
+const isStarting = running && group !== undefined && elapsed >= group.offset * _z1;
+const firstMinute = _z16(_zf.value);
+let time = '';
+if (group && _z7) time = _z13(group.offset);
+else if (group && firstMinute !== null) time = _z17(firstMinute + (group.offset % _z4));
+const slot = `${running}/${group?.offset}/${isStarting}/${time}`;
+if (_z11 === slot) return;
+_z11 = slot;
+_z15(_zl, isStarting ? 'Teraz startują' : running ? 'Najbliższy start' : 'Pierwszy start');
+_zk.toggleAttribute('data-start', isStarting);
+_z15(_zm, time);
+_z15(_zn, group ? (_z7 ? 'Minuta startowa' : 'Minuta ' + _z13(group.offset)) : '');
+if (group === undefined) {
+const item = document.createElement('li');
+item.className = 'athlete athlete-empty';
+item.textContent = _z10.length ? 'Wszyscy zawodnicy z listy już wystartowali.' : 'Wczytaj listę startową.';
+_zo.replaceChildren(item);
+return;
+}
+const items = group.runners.map(({ name, category }) => {
+const item = document.createElement('li');
+const nameLabel = document.createElement('span');
+const categoryLabel = document.createElement('span');
+item.className = 'athlete';
+nameLabel.className = 'athlete-name';
+categoryLabel.className = 'athlete-category';
+nameLabel.textContent = name;
+categoryLabel.textContent = category;
+item.append(nameLabel, categoryLabel);
+return item;
+});
+_zo.replaceChildren(...items);
+_zo.scrollTop = 0;
+}
+function _z1e(now = Date.now()) {
+const currentSecond = Math.floor(now / _z0);
+if (currentSecond === _zx) return;
+_zx = currentSecond;
+if (!_z7) _z15(_za, _z14(new Date(now)));
+let clockText = '--:--';
+let phase = 'idle';
+let minuteText = '–';
+let countText = '–';
+let showStart = false;
+if (_zt !== null) {
+const elapsed = now - _zt;
+const _zn = Math.floor(elapsed / _z1);
+const position = elapsed - _zn * _z1;
+const untilNext = _z1 - position;
+const negative = elapsed < 0;
+const sign = negative ? '−' : '';
+phase = negative ? 'before' : 'active';
+minuteText = sign + _z13(Math.abs(_zn));
+if (_z7) {
+const whole = negative ? Math.ceil(-elapsed / _z0) : Math.floor(elapsed / _z0);
+clockText = sign + _z13(Math.floor(whole / 60)) + ':' + _z13(whole % 60);
+}
+showStart = elapsed >= 0 && position < _z0;
+if (showStart) {
+countText = 'START';
+} else if (elapsed >= -_z2 && untilNext <= _z2) {
+countText = _z13(Math.ceil(untilNext / _z0));
+}
+}
+_z15(_zb, minuteText);
+_zb.setAttribute('data-phase', phase);
+if (_z7) {
+if (_za.textContent.length !== clockText.length) {
+_za.style.setProperty('--clock-length', String(Math.max(6, clockText.length)));
+}
+_z15(_za, clockText);
+_za.setAttribute('data-phase', phase);
+}
+_z15(_zc, countText);
+_zc.toggleAttribute('data-start', showStart);
+_zd.toggleAttribute('data-active', countText !== '–');
+_z1d(now);
+}
+async function _z1f() {
+try {
+if (!_zv) {
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+if (!AudioContext) return false;
+_zv = new AudioContext();
+}
+if (_zv.state !== 'running') await _zv.resume();
+return _zv.state === 'running';
+} catch {
+return false;
+}
+}
+function _z1g(at, isStart) {
+const oscillator = _zv.createOscillator();
+const volume = _zv.createGain();
+const duration = isStart ? .45 : .115;
+oscillator.type = 'triangle';
+oscillator.frequency.value = isStart ? 1320 : 880;
+volume.gain.setValueAtTime(.001, at);
+volume.gain.exponentialRampToValueAtTime(isStart ? .24 : .17, at + .012);
+volume.gain.exponentialRampToValueAtTime(.001, at + duration);
+oscillator.connect(volume);
+volume.connect(_zv.destination);
+_z12.add(oscillator);
+oscillator.addEventListener('ended', () => {
+_z12.delete(oscillator);
+oscillator.disconnect();
+volume.disconnect();
+}, { once: true });
+oscillator.start(at);
+oscillator.stop(at + duration);
+}
+function _z1h() {
+for (const tone of _z12) tone.stop();
+_z12.clear();
+}
+function _z1i(now = Date.now()) {
+if (_zt === null || !_zu || document.hidden || _zv?.state !== 'running') return;
+const boundary = Math.floor((now + _z3) / _z0) * _z0;
+if (boundary <= _zw || boundary < now - 140 || boundary < _zt - _z2) return;
+const offset = boundary - _zt;
+const position = ((offset % _z1) + _z1) % _z1;
+if (position !== 0 && position < _z1 - _z2) return;
+_zw = boundary;
+_z1g(_zv.currentTime + Math.max(0, boundary - now) / _z0, position === 0);
+}
+async function _z1j() {
+if (_zt === null || document.hidden || !navigator.wakeLock || _zy || _zz) return;
+_zz = true;
+try {
+const lock = await navigator.wakeLock.request('screen');
+if (_zt === null || document.hidden) {
+await lock.release();
+return;
+}
+_zy = lock;
+lock.addEventListener('release', () => {
+if (_zy === lock) _zy = null;
+}, { once: true });
+} catch {
+} finally {
+_zz = false;
+}
+}
+function _z1k() {
+_zx = undefined;
+_z1e();
+}
+function _z1l() {
+_zj.textContent = 'Dźwięk jest niedostępny w tej przeglądarce.';
+}
+_ze.addEventListener('submit', async (event) => {
+event.preventDefault();
+_z1h();
+if (_zt !== null) {
+_zt = null;
+_zf.disabled = false;
+_zi.disabled = false;
+_zg.textContent = 'Uruchom zegar';
+_zj.textContent = '';
+if (_zy) {
+const lock = _zy;
+_zy = null;
+void lock.release().catch(() => {});
+}
+_z1k();
+return;
+}
+const [hours, minutes] = _zf.value.split(':').map(Number);
+const zero = new Date();
+zero.setHours(hours, minutes, 0, 0);
+if (zero.getHours() !== hours || zero.getMinutes() !== minutes) {
+_zj.textContent = 'Wybierz godzinę, która występuje dziś w lokalnej strefie czasowej.';
+return;
+}
+_zt = zero.getTime();
+_zw = -Infinity;
+_zf.disabled = true;
+_zi.disabled = true;
+_zg.textContent = 'Zatrzymaj zegar';
+_zj.textContent = `Zegar uruchomiony. Minuta zerowa o ${_zf.value}.`;
+_z1k();
+void _z1j();
+if (_zu) {
+const startedAt = _zt;
+const ready = await _z1f();
+if (_zt !== startedAt || !_zu) return;
+if (ready) _z1i();
+else _z1l();
+}
+});
+_zh.addEventListener('click', async () => {
+_zu = !_zu;
+_zh.setAttribute('aria-pressed', String(_zu));
+if (!_zu) {
+_z1h();
+_zj.textContent = 'Dźwięk wyłączony.';
+return;
+}
+const ready = await _z1f();
+if (!_zu) return;
+if (ready) {
+_zj.textContent = 'Dźwięk włączony.';
+_z1i();
+} else {
+_z1l();
+}
+});
+_zi.addEventListener('click', async () => {
+const ready = await _z1f();
+if (_zt !== null) return;
+if (!ready) {
+_z1l();
+return;
+}
+_z1h();
+const at = _zv.currentTime + .025;
+_z1g(at, false);
+_z1g(at + 1, false);
+_z1g(at + 2, true);
+_zj.textContent = 'Próba dźwięku. Dwa krótkie sygnały i sygnał startu.';
+});
+_zf.addEventListener('input', () => _z1d(Date.now()));
+_zp.addEventListener('change', async () => {
+const file = _zp.files[0];
+if (!file) return;
+_zp.disabled = true;
+_zr.disabled = true;
+try {
+const csv = await file.text();
+const reference = _zt === null ? null : _zf.value;
+_z1a(_z19(csv, reference), file.name);
+} catch (error) {
+_zs.textContent = `Nie udało się wczytać listy. ${error.message}`;
+} finally {
+_zp.disabled = false;
+_zr.disabled = false;
+_zp.value = '';
+}
+});
+_zr.addEventListener('click', () => {
+_z1a(_z19(_z6), 'Lista pokazowa');
+});
+document.getElementById('download-list').addEventListener('click', () => {
+const csv = _z1c();
+if (csv === null) {
+_zs.textContent = 'Ustaw minutę zerową, aby pobrać godziny startów.';
+return;
+}
+const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+const url = URL.createObjectURL(blob);
+const link = document.createElement('a');
+link.href = url;
+link.download = _z7 ? 'Lista startowa - minuty.csv' : 'Lista startowa - godziny.csv';
+document.body.append(link);
+link.click();
+link.remove();
+setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+function _z1m() {
+const active = Boolean(document.fullscreenElement) || document.documentElement.classList.contains('presentation');
+_z9.setAttribute('aria-pressed', String(active));
+_z9.textContent = active ? 'Zamknij pełny ekran' : 'Pełny ekran';
+}
+_z9.addEventListener('click', async () => {
+const root = document.documentElement;
+if (document.fullscreenElement) {
+await document.exitFullscreen();
+} else if (root.classList.contains('presentation')) {
+root.classList.remove('presentation');
+} else {
+if (_z8.requestFullscreen) {
+try {
+await _z8.requestFullscreen();
+_z1m();
+return;
+} catch {
+}
+}
+root.classList.add('presentation');
+window.scrollTo(0, 0);
+}
+_z1m();
+});
+document.addEventListener('fullscreenchange', _z1m);
+document.addEventListener('keydown', (event) => {
+if (event.key === 'Escape' && document.documentElement.classList.contains('presentation')) {
+document.documentElement.classList.remove('presentation');
+_z1m();
+}
+});
+document.addEventListener('visibilitychange', () => {
+if (document.hidden) {
+_z1h();
+} else {
+_z1k();
+void _z1j();
+_z1i();
+}
+});
+if (_z7) _z15(document.getElementById('clock-label'), 'Czas od minuty zerowej');
+_z1a(_z19(_z6), 'Lista pokazowa');
+_z1e();
+setInterval(() => {
+const now = Date.now();
+_z1e(now);
+_z1i(now);
+}, 40);
+})();</script>
+</body>
+</html>

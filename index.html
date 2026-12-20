@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Zegar startowy BnO</title>
+  <meta name="description" content="Zegar startowy do biegu na orientację: odliczanie minut, sygnały dźwiękowe i lista startowa. Działa bez internetu.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#087f5b">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Zegar BnO">
+  <script src="app.js" defer></script>
+  <style>
+    :root {
+      --paper: #f5f8f6; --line: #dce7e1; --ink: #17332b; --muted: #5d7168;
+      --green: #087f5b; --green-dark: #066d4e; --meadow: #e4f4eb; --orange: #f0a33b;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--ink); background: var(--paper);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; line-height: 1.55; }
+    a { color: var(--green); }
+    .shell { width: min(1080px, calc(100% - 40px)); margin: 0 auto; }
+    header { background: #fff; border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
+    .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; text-decoration: none; color: var(--ink); }
+    .brand img { width: 38px; height: 38px; border-radius: 10px; }
+    .brand small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 18px; border-radius: 999px; border: 1px solid #b9ccc3; background: #fff; color: var(--ink); font: inherit; font-weight: 700; font-size: 15px; text-decoration: none; cursor: pointer; }
+    .btn:hover { border-color: var(--green); color: var(--green); }
+    .btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+    .btn.primary:hover { background: var(--green-dark); color: #fff; }
+    .hero { padding: 56px 0 30px; }
+    .eyebrow { margin: 0 0 8px; color: var(--green); font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(36px, 6vw, 60px); line-height: 1.02; letter-spacing: -.035em; font-weight: 800; }
+    .lead { max-width: 680px; margin: 16px 0 0; font-size: 18px; color: var(--muted); }
+    .status { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: 13px; font-weight: 700; color: var(--muted); }
+    .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #b9ccc3; }
+    html[data-offline-ready] .pill.offline { color: var(--green); }
+    html[data-offline-ready] .pill.offline::before { background: var(--green); }
+    .pill.offline .yes { display: none; }
+    html[data-offline-ready] .pill.offline .yes { display: inline; }
+    html[data-offline-ready] .pill.offline .no { display: none; }
+    h2 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.02em; }
+    section { padding: 26px 0; }
+    .sub { margin: 0 0 18px; color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .card { display: flex; flex-direction: column; gap: 10px; padding: 24px; background: #fff; border: 1px solid var(--line); border-radius: 18px; }
+    .card h3 { margin: 0; font-size: 20px; }
+    .card p { margin: 0; color: var(--muted); }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag { padding: 3px 10px; border-radius: 999px; background: var(--meadow); color: var(--green); font-size: 12px; font-weight: 800; }
+    .tag.list { background: #fff4e1; color: #9a5b00; }
+    .card .btn { align-self: flex-start; margin-top: auto; }
+    .card ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 15px; }
+    .steps { counter-reset: s; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 0; list-style: none; margin: 0; }
+    .steps li { counter-increment: s; padding: 20px; background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+    .steps li::before { content: counter(s); display: grid; place-items: center; width: 32px; height: 32px; margin-bottom: 10px; border-radius: 50%; background: var(--green); color: #fff; font-weight: 800; }
+    .steps strong { display: block; margin-bottom: 4px; }
+    .steps span { color: var(--muted); font-size: 15px; }
+    .box { padding: 22px 24px; background: #fff; border: 1px solid var(--line); border-radius: 18px; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 14px; }
+    pre { overflow-x: auto; margin: 12px 0 0; padding: 14px 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+    .install { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .install h3 { margin: 0 0 6px; font-size: 16px; }
+    .install p { margin: 0; color: var(--muted); font-size: 15px; }
+    html[data-installed] .hide-installed { display: none; }
+    footer { margin-top: 30px; padding: 26px 0 calc(26px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+    @media (max-width: 760px) {
+      .grid, .steps, .install { grid-template-columns: 1fr; }
+      .hero { padding-top: 36px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="shell bar">
+      <a class="brand" href="./">
+        <img src="icons/icon-192.png" alt="">
+        <span>Zegar startowy BnO<small>bieg na orientację</small></span>
+      </a>
+      <button class="btn primary" type="button" data-install hidden>Zainstaluj aplikację</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="hero">
+      <p class="eyebrow">Dla organizatorów zawodów</p>
+      <h1>Zegar startowy do biegu na orientację</h1>
+      <p class="lead">
+        W orientacji zawodnicy startują pojedynczo, co minutę. Zegar stoi przy starcie, pokazuje dużymi cyframi, która
+        minuta trwa, odlicza do kolejnego startu i daje sygnał dźwiękowy. Wybierz wersję poniżej, ustaw minutę zerową i
+        włącz pełny ekran na laptopie, tablecie albo telewizorze.
+      </p>
+      <div class="status">
+        <span class="pill offline"><span class="yes">Gotowe do pracy bez internetu</span><span class="no">Przygotowuję tryb offline…</span></span>
+        <span class="pill">Bez logowania, nic nie wysyła</span>
+      </div>
+    </div>
+
+    <section aria-labelledby="choose">
+      <h2 id="choose">Wybierz zegar</h2>
+      <p class="sub">Dwie rzeczy do wyboru: co ma być na tarczy (minuty od startu czy zwykła godzina) i czy chcesz widzieć, kto teraz startuje.</p>
+      <div class="grid">
+        <article class="card">
+          <div class="tags"><span class="tag">Minuty od startu</span></div>
+          <h3>Zegar z minutami</h3>
+          <p>Tarcza pokazuje czas od minuty zerowej: 00:00, 01:00, 02:00… Najprostsza wersja, gdy zawodnicy mają w karcie przydzieloną minutę startową.</p>
+          <ul><li>odliczanie 10…1 i „START” co minutę</li><li>pik co sekundę przez ostatnie 10 sekund, wyższy dźwięk na start</li></ul>
+          <a class="btn primary" href="zegary/zegar-z-minutami.html">Uruchom</a>
+        </article>
+        <article class="card">
+          <div class="tags"><span class="tag">Godzina</span></div>
+          <h3>Zegar z czasem rzeczywistym</h3>
+          <p>Tarcza pokazuje zwykłą godzinę z sekundami (np. 10:24:50), a obok numer minuty startowej. Dla zawodów, na których start podaje się jako godzinę.</p>
+          <ul><li>godzina lokalna i minuta startowa jednocześnie</li><li>te same sygnały dźwiękowe</li></ul>
+          <a class="btn primary" href="zegary/zegar-z-czasem-rzeczywistym.html">Uruchom</a>
+        </article>
+        <article class="card">
+          <div class="tags"><span class="tag">Minuty od startu</span><span class="tag list">Lista startowa</span></div>
+          <h3>Zegar z minutami i listą startową</h3>
+          <p>Jak zegar z minutami, a obok lista: kto startuje w bieżącej minucie i kto następny. Zawodnik od razu widzi swoje nazwisko, a sędzia na starcie nie musi czytać kartki.</p>
+          <ul><li>wczytanie listy z pliku CSV</li><li>przykładowa lista do wypróbowania</li></ul>
+          <a class="btn primary" href="zegary/zegar-z-minutami-i-lista-startowa.html">Uruchom</a>
+        </article>
+        <article class="card">
+          <div class="tags"><span class="tag">Godzina</span><span class="tag list">Lista startowa</span></div>
+          <h3>Zegar z czasem rzeczywistym i listą startową</h3>
+          <p>Zwykła godzina na tarczy i lista zawodników startujących w danej minucie. Najwygodniejszy na większe zawody z publiczną listą startową.</p>
+          <ul><li>lista po godzinach albo po minutach startowych</li><li>eksport listy do CSV</li></ul>
+          <a class="btn primary" href="zegary/zegar-z-czasem-rzeczywistym-i-lista-startowa.html">Uruchom</a>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="how">
+      <h2 id="how">Jak użyć na zawodach</h2>
+      <p class="sub">W każdej wersji ostatnie 10 sekund minuty to odliczanie z pikiem co sekundę, a na start wyższy sygnał. Najlepiej przetestuj w domu dzień wcześniej, z dźwiękiem.</p>
+      <ol class="steps">
+        <li><strong>Ustaw minutę zerową</strong><span>Godzina pierwszego startu, np. 10:00. Od niej liczą się minuty 00, 01, 02…</span></li>
+        <li><strong>Sprawdź dźwięk</strong><span>„Próba dźwięku” włącza sygnał. Głośnik ustaw tak, żeby słyszeli go zawodnicy w boksie startowym.</span></li>
+        <li><strong>Pełny ekran i start</strong><span>„Uruchom zegar”, potem „Pełny ekran”. Ekran nie zgaśnie, dopóki zegar jest otwarty.</span></li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="csv">
+      <h2 id="csv">Lista startowa (CSV)</h2>
+      <div class="box">
+        <p style="margin:0">Plik CSV z wierszem nagłówka, rozdzielany średnikiem (może być też przecinek albo tabulator). Wymagane kolumny: <strong>Imię i nazwisko</strong>, <strong>Kategoria</strong> oraz <strong>Minuta startowa</strong> albo <strong>Godzina startu</strong>. Taki plik wyeksportujesz z Excela („CSV UTF-8”) albo z programu do obsługi zawodów.</p>
+        <pre>Minuta startowa;Godzina startu;Imię i nazwisko;Kategoria
+00;10:00;Anna Kowalska;K21
+01;10:01;Jan Nowak;M21
+01;10:01;Zofia Wiśniewska;K14</pre>
+        <p style="margin:12px 0 0;color:var(--muted);font-size:15px">Plik zostaje w przeglądarce, nigdzie go nie wysyłamy. Przycisk „Wczytaj przykład” w zegarze pokazuje, jak to wygląda.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="install" class="hide-installed">
+      <h2 id="install">Zainstaluj jak aplikację</h2>
+      <p class="sub">Po instalacji zegar ma własną ikonę, otwiera się bez paska przeglądarki i działa bez internetu, także w lesie bez zasięgu. Wystarczy raz otworzyć tę stronę z internetem.</p>
+      <div class="install">
+        <div class="box"><h3>Komputer (Chrome, Edge)</h3><p>Ikona instalacji na końcu paska adresu albo przycisk „Zainstaluj aplikację” u góry.</p></div>
+        <div class="box"><h3>Android</h3><p>Menu ⋮ w Chrome → „Zainstaluj aplikację” albo „Dodaj do ekranu głównego”.</p></div>
+        <div class="box"><h3>iPhone i iPad</h3><p>W Safari przycisk Udostępnij → „Do ekranu początkowego”.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="shell">
+      Zegar startowy sekcji biegu na orientację KU AZS UMCS Lublin. Działa w przeglądarce, nie zbiera żadnych danych.
+      <a href="https://bno-lublin-redesign.vercel.app">Strona BnO Lublin</a>
+    </div>
+  </footer>
+</body>
+</html>
