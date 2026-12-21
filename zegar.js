@@ -565,7 +565,7 @@
       const zero = zeroTimestamp();
       return {
         name: list?.name ?? "",
-        rows: rowsWithMinute(zero).map((r) => ({ id: rowId(r), name: r.name, category: r.category, club: r.club, m: r.m })),
+        rows: rowsWithMinute(zero).map((r) => ({ id: rowId(r), name: r.name, category: r.category, club: r.club, m: r.m, siCard: r.siCard ?? "", yearOfBirth: r.yearOfBirth ?? null, late: !!r.late })),
         zero,
         interval: settings.interval,
         now: now(),
@@ -573,24 +573,36 @@
       };
     },
     setDone,
-    // late entry added from the phone: goes into the start list like a CSV row
+    // late entry added from the phone. Returns null when added, otherwise the reason (shown on the phone).
     addRow(row) {
-      const name = String(row?.name ?? "").trim().slice(0, 80);
+      const str = (v, n) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, n);
+      const firstName = str(row?.firstName, 60);
+      const lastName = str(row?.lastName, 80);
+      const category = str(row?.category, 12).toUpperCase();
+      const club = str(row?.club, 80);
+      const siCard = str(row?.siCard, 8);
+      const pzosLicense = str(row?.pzosLicense, 40);
+      const yearOfBirth = Number(row?.yearOfBirth);
       const minute = Number(row?.minute);
-      if (!name || !Number.isInteger(minute) || minute < -60 || minute > 999) return false;
+      if (!firstName) return "Podaj imię.";
+      if (!lastName) return "Podaj nazwisko.";
+      if (!Number.isInteger(yearOfBirth) || yearOfBirth < 1920 || yearOfBirth > new Date().getFullYear()) return "Podaj poprawny rok urodzenia.";
+      if (!category) return "Podaj kategorię.";
+      if (!/^\d{4,8}$/.test(siCard)) return "Numer chipa SI to 4–8 cyfr.";
+      if (!Number.isInteger(minute) || minute < -60 || minute > 999) return "Podaj poprawną minutę startową.";
+      const rows = rowsWithMinute(zeroTimestamp());
+      const sameCat = rows.find((r) => r.m === minute && String(r.category).toUpperCase() === category);
+      if (sameCat) return `W minucie ${pad(minute)} startuje już ${sameCat.name} w kategorii ${category}. Wybierz inną minutę.`;
+      const sameChip = rows.find((r) => r.siCard && r.siCard === siCard);
+      if (sameChip) return `Chip ${siCard} ma już ${sameChip.name} (minuta ${pad(sameChip.m)}).`;
       if (!list) list = { name: "Lista z telefonu", rows: [] };
-      list.rows.push({
-        name,
-        category: String(row.category ?? "").trim().slice(0, 12),
-        club: String(row.club ?? "").trim().slice(0, 60),
-        minute,
-      });
+      list.rows.push({ name: `${firstName} ${lastName}`, firstName, lastName, yearOfBirth, category, club, siCard, pzosLicense, minute, late: true });
       settings.showList = true;
       save();
       saveList();
       fillForm();
       applyUi();
-      return true;
+      return null;
     },
     onChange: (fn) => listeners.add(fn),
   };

@@ -71,6 +71,7 @@
     ch.onclose = () => setConn("Rozłączono", "off");
     ch.onmessage = (e) => {
       const msg = JSON.parse(e.data);
+      if (msg.t === "addResult") return onAddResult(msg);
       if (msg.t !== "state") return;
       offset = msg.now - Date.now();
       state = { ...msg, savedOffset: offset };
@@ -141,7 +142,7 @@
           btn.innerHTML = '<span class="tick" aria-hidden="true"></span><span class="who"></span><span class="cat"></span><span class="club"></span>';
           btn.querySelector(".who").textContent = r.name;
           btn.querySelector(".cat").textContent = r.category || "";
-          btn.querySelector(".club").textContent = r.club || "";
+          btn.querySelector(".club").textContent = [r.club, r.siCard && `SI ${r.siCard}`, r.yearOfBirth, r.late && "dopisany"].filter(Boolean).join(" · ");
           btn.setAttribute("aria-pressed", String(done.has(r.id)));
           btn.addEventListener("click", () => toggle(r.id));
           li.append(btn);
@@ -190,36 +191,84 @@
     $("#add-err").textContent = "";
     const cur = currentMinute();
     addForm.minute.value = minute ?? Math.max(0, (cur ?? -1) + 1);
-    updateAt();
+    // suggestions from the list itself
+    const uniq = (k) => [...new Set((state?.rows ?? []).map((r) => r[k]).filter(Boolean))].sort((x, y) => x.localeCompare(y, "pl"));
+    $("#cats").replaceChildren(...uniq("category").map((v) => Object.assign(document.createElement("option"), { value: v })));
+    $("#clubs").replaceChildren(...uniq("club").map((v) => Object.assign(document.createElement("option"), { value: v })));
+    check();
     addDlg.showModal();
-    addForm.name.focus();
+    addForm.firstName.focus();
   }
-  function updateAt() {
+
+  /** Same rules as the clock checks: one runner per category in a minute, unique SI chip. */
+  function problem() {
+    const f = addForm;
+    const year = Number(f.yearOfBirth.value);
+    const minute = Number(f.minute.value);
+    const cat = f.category.value.trim().toUpperCase();
+    const chip = f.siCard.value.trim();
+    if (!f.firstName.value.trim()) return "Podaj imię.";
+    if (!f.lastName.value.trim()) return "Podaj nazwisko.";
+    if (!Number.isInteger(year) || year < 1920 || year > new Date().getFullYear()) return "Podaj poprawny rok urodzenia.";
+    if (!/^\d{4,8}$/.test(chip)) return "Numer chipa SI to 4–8 cyfr.";
+    if (!cat) return "Podaj kategorię.";
+    if (!Number.isInteger(minute)) return "Podaj minutę startową.";
+    const rows = state?.rows ?? [];
+    const sameCat = rows.find((r) => r.m === minute && String(r.category).toUpperCase() === cat);
+    if (sameCat) return `W minucie ${pad(minute)} startuje już ${sameCat.name} (${cat}). Wybierz inną minutę.`;
+    const sameChip = rows.find((r) => r.siCard && r.siCard === chip);
+    if (sameChip) return `Chip ${chip} ma już ${sameChip.name}.`;
+    return "";
+  }
+
+  /** Live hint: start time and which categories are already taken in that minute. */
+  function check() {
     const m = Number(addForm.minute.value);
-    $("#add-at").textContent =
-      state?.zero && Number.isInteger(m) ? `Start o ${hhmm(new Date(state.zero + m * MIN))}` : "";
+    const taken = (state?.rows ?? []).filter((r) => r.m === m).map((r) => r.category).filter(Boolean);
+    const at = state?.zero && Number.isInteger(m) ? `Start o ${hhmm(new Date(state.zero + m * MIN))}. ` : "";
+    $("#add-at").textContent = `${at}${taken.length ? `Zajęte w tej minucie: ${taken.join(", ")}.` : "W tej minucie nikt jeszcze nie startuje."}`;
+    const cat = addForm.category.value.trim().toUpperCase();
+    const clash = cat && taken.map((c) => c.toUpperCase()).includes(cat);
+    addForm.category.setCustomValidity(clash ? "Ta kategoria jest już zajęta w tej minucie." : "");
+    $("#add-err").textContent = clash ? `Kategoria ${cat} jest już zajęta w minucie ${pad(m)}.` : "";
   }
-  addForm.minute.addEventListener("input", updateAt);
+  addForm.addEventListener("input", check);
   $("#add-cancel").addEventListener("click", () => addDlg.close());
+
+  let pendingRef = 0;
   addForm.addEventListener("submit", (e) => {
     e.preventDefault();
+    const err = problem();
+    if (err) {
+      $("#add-err").textContent = err;
+      return;
+    }
     if (channel?.readyState !== "open") {
       $("#add-err").textContent = "Brak połączenia z zegarem. Połącz się ponownie i spróbuj jeszcze raz.";
       return;
     }
+    const f = addForm;
     const row = {
-      name: addForm.name.value.trim(),
-      minute: Number(addForm.minute.value),
-      category: addForm.category.value.trim().toUpperCase(),
-      club: addForm.club.value.trim(),
+      firstName: f.firstName.value.trim(),
+      lastName: f.lastName.value.trim(),
+      yearOfBirth: Number(f.yearOfBirth.value),
+      siCard: f.siCard.value.trim(),
+      category: f.category.value.trim().toUpperCase(),
+      minute: Number(f.minute.value),
+      club: f.club.value.trim(),
+      pzosLicense: f.pzosLicense.value.trim(),
     };
-    if (!row.name || !Number.isInteger(row.minute)) {
-      $("#add-err").textContent = "Wpisz imię i nazwisko oraz minutę startową.";
-      return;
-    }
-    channel.send(JSON.stringify({ t: "add", row }));
-    addDlg.close();
+    pendingRef += 1;
+    channel.send(JSON.stringify({ t: "add", ref: pendingRef, row }));
+    f.querySelector('[type="submit"]').disabled = true;
+    $("#add-err").textContent = "";
   });
+  // the clock confirms (or refuses) the entry
+  function onAddResult(msg) {
+    addForm.querySelector('[type="submit"]').disabled = false;
+    if (msg.error) $("#add-err").textContent = msg.error;
+    else addDlg.close();
+  }
   $("#add").addEventListener("click", () => openAdd());
 
   $("#find").addEventListener("input", render);

@@ -67,3 +67,8 @@ li.done .who { text-decoration: line-through; opacity: .5; }
 #add-form .primary { color: #000; background: var(--accent); border: 0; }
 .err { color: #ff6b6b; margin: 0; min-height: 0; }
 .err:empty { display: none; }
+#add-form input:invalid:not(:placeholder-shown):not(:focus) { border-color: #ff6b6b; }
+.late-tag { color: var(--warn); font-size: 12px; font-weight: 700; margin-left: 6px; }
+#add-dlg { max-height: 92vh; overflow: auto; }
+#add-form .two > label { min-width: 0; }
+#add-form input { width: 100%; min-width: 0; }

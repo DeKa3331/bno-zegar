@@ -53,12 +53,22 @@
   <dialog id="add-dlg">
     <form method="dialog" id="add-form">
       <h2>Dodaj zawodnika</h2>
-      <label>Imię i nazwisko<input name="name" required maxlength="80" autocomplete="off"></label>
       <div class="two">
-        <label>Minuta startowa<input name="minute" type="number" inputmode="numeric" required min="-60" max="999"></label>
-        <label>Kategoria<input name="category" maxlength="12" autocomplete="off" placeholder="np. M21"></label>
+        <label>Imię<input name="firstName" required maxlength="60" autocomplete="off" placeholder="Imię"></label>
+        <label>Nazwisko<input name="lastName" required maxlength="80" autocomplete="off" placeholder="Nazwisko"></label>
       </div>
-      <label>Klub<input name="club" maxlength="60" autocomplete="off" placeholder="opcjonalnie"></label>
+      <div class="two">
+        <label>Rok urodzenia<input name="yearOfBirth" type="number" inputmode="numeric" required min="1920" placeholder="np. 2004"></label>
+        <label>Numer chipa SI<input name="siCard" inputmode="numeric" required pattern="\d{4,8}" maxlength="8" autocomplete="off" placeholder="4–8 cyfr"></label>
+      </div>
+      <div class="two">
+        <label>Kategoria<input name="category" required maxlength="12" autocomplete="off" list="cats" placeholder="np. M21"></label>
+        <label>Minuta startowa<input name="minute" type="number" inputmode="numeric" required min="-60" max="999"></label>
+      </div>
+      <datalist id="cats"></datalist>
+      <label>Klub<input name="club" maxlength="80" autocomplete="off" list="clubs" placeholder="opcjonalnie"></label>
+      <datalist id="clubs"></datalist>
+      <label>Licencja PZOS<input name="pzosLicense" maxlength="40" autocomplete="off" placeholder="opcjonalnie"></label>
       <p class="muted small" id="add-at"></p>
       <p class="err" id="add-err" role="alert"></p>
       <div class="actions">
