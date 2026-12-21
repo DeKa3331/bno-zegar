@@ -573,6 +573,25 @@
       };
     },
     setDone,
+    // late entry added from the phone: goes into the start list like a CSV row
+    addRow(row) {
+      const name = String(row?.name ?? "").trim().slice(0, 80);
+      const minute = Number(row?.minute);
+      if (!name || !Number.isInteger(minute) || minute < -60 || minute > 999) return false;
+      if (!list) list = { name: "Lista z telefonu", rows: [] };
+      list.rows.push({
+        name,
+        category: String(row.category ?? "").trim().slice(0, 12),
+        club: String(row.club ?? "").trim().slice(0, 60),
+        minute,
+      });
+      settings.showList = true;
+      save();
+      saveList();
+      fillForm();
+      applyUi();
+      return true;
+    },
     onChange: (fn) => listeners.add(fn),
   };
 

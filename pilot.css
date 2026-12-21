@@ -49,3 +49,21 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 li.done .tick { background: var(--accent); border-color: var(--accent); }
 li.done .tick::after { content: "✓"; display: grid; place-items: center; height: 100%; color: #000; font-weight: 900; }
 li.done .who { text-decoration: line-through; opacity: .5; }
+
+/* add a late entry */
+.tools .ghost, .ghost { color: var(--ink); background: transparent; border: 1px solid var(--line); }
+.group h2 { display: flex; align-items: center; justify-content: space-between; }
+.group h2 .plus { width: 30px; height: 26px; padding: 0; display: grid; place-items: center; font: 800 18px/1 var(--font);
+  color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 8px; opacity: .8; }
+#add-dlg { width: min(92vw, 440px); padding: 0; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 18px; }
+#add-dlg::backdrop { background: rgba(0, 0, 0, .7); }
+#add-form { display: grid; gap: 12px; padding: 18px; }
+#add-form h2 { margin: 0; font-size: 20px; }
+#add-form label { display: grid; gap: 5px; font-size: 14px; color: var(--muted); font-weight: 600; }
+#add-form input { font: inherit; font-size: 17px; color: var(--ink); background: #000; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+#add-form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#add-form .actions { display: flex; gap: 10px; justify-content: flex-end; }
+#add-form .actions button { font: inherit; font-weight: 700; border-radius: 12px; padding: 10px 16px; }
+#add-form .primary { color: #000; background: var(--accent); border: 0; }
+.err { color: #ff6b6b; margin: 0; min-height: 0; }
+.err:empty { display: none; }

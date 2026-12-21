@@ -45,9 +45,27 @@
     <div class="tools">
       <input type="search" id="find" placeholder="Szukaj: nazwisko, kategoria, klub" autocomplete="off">
       <button type="button" id="jump">Teraz</button>
+      <button type="button" id="add" class="ghost" aria-label="Dodaj zawodnika">+ Dodaj</button>
     </div>
     <p class="muted small hint">Stuknij zawodnika, żeby go odhaczyć. Zmiana od razu pojawi się na zegarze.</p>
     <div id="groups"></div>
   </section>
+  <dialog id="add-dlg">
+    <form method="dialog" id="add-form">
+      <h2>Dodaj zawodnika</h2>
+      <label>Imię i nazwisko<input name="name" required maxlength="80" autocomplete="off"></label>
+      <div class="two">
+        <label>Minuta startowa<input name="minute" type="number" inputmode="numeric" required min="-60" max="999"></label>
+        <label>Kategoria<input name="category" maxlength="12" autocomplete="off" placeholder="np. M21"></label>
+      </div>
+      <label>Klub<input name="club" maxlength="60" autocomplete="off" placeholder="opcjonalnie"></label>
+      <p class="muted small" id="add-at"></p>
+      <p class="err" id="add-err" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="ghost" id="add-cancel">Anuluj</button>
+        <button type="submit" class="primary">Dodaj do listy</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

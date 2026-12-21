@@ -58,6 +58,7 @@
       try {
         const msg = JSON.parse(e.data);
         if (msg.t === "done") window.bnoZegar.setDone(msg.id, !!msg.on);
+        if (msg.t === "add" && !window.bnoZegar.addRow(msg.row)) send();
         if (msg.t === "hello") send();
       } catch {
         /* ignore malformed messages */

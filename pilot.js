@@ -123,6 +123,15 @@
         const h = document.createElement("h2");
         const at = state.zero && Number.isFinite(m) ? ` · ${hhmm(new Date(state.zero + m * MIN))}` : "";
         h.textContent = Number.isFinite(m) ? `Minuta ${pad(m)}${at}` : "Bez minuty";
+        if (Number.isFinite(m)) {
+          const plus = document.createElement("button");
+          plus.type = "button";
+          plus.className = "plus";
+          plus.textContent = "+";
+          plus.setAttribute("aria-label", `Dodaj zawodnika w minucie ${pad(m)}`);
+          plus.addEventListener("click", () => openAdd(m));
+          h.append(plus);
+        }
         const ul = document.createElement("ul");
         for (const r of rows) {
           const li = document.createElement("li");
@@ -171,6 +180,47 @@
     }
     requestAnimationFrame(() => setTimeout(tickClock, 250));
   }
+
+  /* ---------------- add a late entry ---------------- */
+
+  const addDlg = $("#add-dlg");
+  const addForm = $("#add-form");
+  function openAdd(minute) {
+    addForm.reset();
+    $("#add-err").textContent = "";
+    const cur = currentMinute();
+    addForm.minute.value = minute ?? Math.max(0, (cur ?? -1) + 1);
+    updateAt();
+    addDlg.showModal();
+    addForm.name.focus();
+  }
+  function updateAt() {
+    const m = Number(addForm.minute.value);
+    $("#add-at").textContent =
+      state?.zero && Number.isInteger(m) ? `Start o ${hhmm(new Date(state.zero + m * MIN))}` : "";
+  }
+  addForm.minute.addEventListener("input", updateAt);
+  $("#add-cancel").addEventListener("click", () => addDlg.close());
+  addForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (channel?.readyState !== "open") {
+      $("#add-err").textContent = "Brak połączenia z zegarem. Połącz się ponownie i spróbuj jeszcze raz.";
+      return;
+    }
+    const row = {
+      name: addForm.name.value.trim(),
+      minute: Number(addForm.minute.value),
+      category: addForm.category.value.trim().toUpperCase(),
+      club: addForm.club.value.trim(),
+    };
+    if (!row.name || !Number.isInteger(row.minute)) {
+      $("#add-err").textContent = "Wpisz imię i nazwisko oraz minutę startową.";
+      return;
+    }
+    channel.send(JSON.stringify({ t: "add", row }));
+    addDlg.close();
+  });
+  $("#add").addEventListener("click", () => openAdd());
 
   $("#find").addEventListener("input", render);
   $("#jump").addEventListener("click", () => {
