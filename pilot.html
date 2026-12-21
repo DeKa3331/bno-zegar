@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="robots" content="noindex">
+  <title>Pilot zegara startowego BnO</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="pilot.css">
+  <script src="app.js" defer></script>
+  <script src="lib/qrcode.js" defer></script>
+  <script src="rtc.js" defer></script>
+  <script src="pilot.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="title"><strong>Pilot</strong> <span>zegar startowy BnO</span></div>
+    <span class="chip" id="conn" data-kind="off">Niepołączony</span>
+  </header>
+
+  <section id="view-pair" class="card" hidden>
+    <h1>Pokaż ten kod tabletowi</h1>
+    <p>Na tablecie stuknij <strong>„Zeskanuj kod z telefonu”</strong> i skieruj kamerę na ten kod.</p>
+    <div class="qr" id="answer-qr"><p class="muted">Przygotowuję kod…</p></div>
+    <p class="muted small">Oba urządzenia muszą być w tej samej sieci Wi-Fi (np. hotspot tabletu). Internet nie jest potrzebny.</p>
+  </section>
+
+  <section id="view-help" class="card" hidden>
+    <h1>Połącz z zegarem</h1>
+    <ol>
+      <li>Na tablecie otwórz zegar → <strong>Ustawienia</strong> → <strong>„Połącz telefon (pilot)”</strong>.</li>
+      <li>Zeskanuj kod z tabletu aparatem tego telefonu.</li>
+      <li>Telefon pokaże swój kod: zeskanuj go kamerą tabletu.</li>
+    </ol>
+    <p class="muted small" id="help-error"></p>
+  </section>
+
+  <section id="view-list" hidden>
+    <div class="now" id="now">
+      <div><span class="label" id="now-label">Następny start</span><span class="big" id="now-min">--</span></div>
+      <div class="clock" id="now-clock">--:--</div>
+    </div>
+    <div class="tools">
+      <input type="search" id="find" placeholder="Szukaj: nazwisko, kategoria, klub" autocomplete="off">
+      <button type="button" id="jump">Teraz</button>
+    </div>
+    <p class="muted small hint">Stuknij zawodnika, żeby go odhaczyć. Zmiana od razu pojawi się na zegarze.</p>
+    <div id="groups"></div>
+  </section>
+</body>
+</html>

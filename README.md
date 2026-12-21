@@ -29,3 +29,9 @@ Lokalnie:
 ```
 python -m http.server 8090
 ```
+
+## Pilot na telefonie
+
+Zegar na tablecie można połączyć z telefonem: Ustawienia → „Połącz telefon (pilot)”. Telefon skanuje kod QR z tabletu, potem tablet skanuje kod z telefonu. Od tej chwili telefon pokazuje tę samą listę startową, a odhaczenie zawodnika na jednym urządzeniu przekreśla go na drugim. Połączenie idzie bezpośrednio przez lokalne Wi-Fi (WebRTC, bez serwera i bez internetu), np. przez hotspot tabletu.
+
+Biblioteki w `lib/`: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT) i [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0, licencja w `lib/jsQR-LICENSE.txt`).

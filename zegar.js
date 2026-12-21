@@ -39,6 +39,20 @@
   function save() {
     localStorage.setItem(STORE, JSON.stringify(settings));
   }
+  // runners ticked off as started (shared with a paired phone, see sync.js)
+  const DONE_STORE = "bno-zegar-odhaczeni";
+  let done = new Set(load(DONE_STORE, []));
+  const listeners = new Set();
+  const notify = () => listeners.forEach((fn) => fn());
+  const rowId = (r) => `${r.m}|${r.name}`;
+  function setDone(id, on) {
+    if (on) done.add(id);
+    else done.delete(id);
+    localStorage.setItem(DONE_STORE, JSON.stringify([...done]));
+    document.querySelectorAll(".list li[data-id]").forEach((li) => li.classList.toggle("done", done.has(li.dataset.id)));
+    notify();
+  }
+
   function saveList() {
     if (list) localStorage.setItem(LIST_STORE, JSON.stringify(list));
     else localStorage.removeItem(LIST_STORE);
@@ -408,6 +422,8 @@
       ...(rows.length
         ? rows.map((r) => {
             const li = document.createElement("li");
+            li.dataset.id = rowId(r);
+            li.classList.toggle("done", done.has(li.dataset.id));
             const name = document.createElement("span");
             name.className = "who";
             name.textContent = r.name;
@@ -534,7 +550,31 @@
     $("#list-clear").hidden = !list;
     lastListKey = "";
     renderSearch();
+    notify();
   }
+
+  // tap a name on the clock to tick it off (same as on the phone)
+  document.addEventListener("click", (e) => {
+    const li = e.target.closest?.(".list li[data-id]");
+    if (li) setDone(li.dataset.id, !done.has(li.dataset.id));
+  });
+
+  // small API for sync.js (pairing with a phone)
+  window.bnoZegar = {
+    snapshot() {
+      const zero = zeroTimestamp();
+      return {
+        name: list?.name ?? "",
+        rows: rowsWithMinute(zero).map((r) => ({ id: rowId(r), name: r.name, category: r.category, club: r.club, m: r.m })),
+        zero,
+        interval: settings.interval,
+        now: now(),
+        done: [...done],
+      };
+    },
+    setDone,
+    onChange: (fn) => listeners.add(fn),
+  };
 
   function paintVolume() {
     const v = Number(form.volume.value);

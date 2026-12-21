@@ -419,3 +419,19 @@ body.has-list .face .clock, .face .clock { align-items: baseline; }
 
 /* minus mark follows the measured middle of the digits */
 .face .clock.neg::before, body.has-list .face .clock.neg::before { top: var(--minus-y, 50%); bottom: auto; transform: translateY(-50%); }
+
+/* ticked-off runners */
+.list li[data-id] { cursor: pointer; }
+.list li.done .who { text-decoration: line-through; text-decoration-thickness: .08em; opacity: .45; }
+.list li.done .cat, .list li.done .club { opacity: .35; }
+
+/* phone pairing */
+.pilot-badge { color: var(--accent); }
+dialog.pair { max-width: 560px; }
+.pair-qr { display: grid; place-items: center; background: #fff; border-radius: 14px; padding: 10px; margin: 10px auto; width: min(100%, 380px); }
+.pair-qr svg { width: 100%; height: auto; display: block; }
+.pair-video { width: 100%; max-height: 50vh; border-radius: 14px; background: #000; object-fit: cover; margin: 10px 0; }
+.pair-step { margin: 12px 0 4px; }
+.pair-status { min-height: 1.4em; font-weight: 600; }
+.pair-status[data-kind="ok"] { color: var(--accent); }
+.pair-status[data-kind="error"] { color: #ff6b6b; }

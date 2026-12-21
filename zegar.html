@@ -13,12 +13,17 @@
   <link rel="stylesheet" href="zegar.css">
   <script src="app.js" defer></script>
   <script src="zegar.js" defer></script>
+  <script src="lib/qrcode.js" defer></script>
+  <script src="lib/jsQR.js" defer></script>
+  <script src="rtc.js" defer></script>
+  <script src="sync.js" defer></script>
 </head>
 <body data-phase="idle" data-face="minuty" data-theme="ciemny">
   <header class="toolbar">
     <a class="tool" href="./" aria-label="Wróć do strony zegara">←</a>
     <span class="device">Czas urządzenia <strong id="device-time">--:--:--</strong></span>
     <span class="spacer"></span>
+    <button class="tool pilot-badge" id="pilot-badge" type="button" hidden>📱 Telefon połączony</button>
     <button class="tool" id="btn-sound" type="button" aria-pressed="true">Dźwięk: wł.</button>
     <button class="tool" id="btn-fullscreen" type="button" aria-pressed="false">Pełny ekran</button>
     <button class="tool primary" id="btn-settings" type="button">Ustawienia</button>
@@ -129,6 +134,7 @@
         <div class="row">
           <button type="button" class="secondary" id="list-demo">Wczytaj przykład</button>
           <button type="button" class="secondary" id="list-template">Pobierz wzór CSV</button>
+          <button type="button" class="secondary" id="btn-pair">Połącz telefon (pilot)</button>
         </div>
         <label class="field">
           <span>Szukaj zawodnika</span>
@@ -143,5 +149,25 @@
       </div>
     </form>
   </dialog>
+  <dialog id="pair" class="pair" aria-labelledby="pair-title">
+    <h2 id="pair-title">Połącz telefon</h2>
+    <p class="hint">Telefon pokaże tę samą listę startową. Odhaczenie zawodnika na telefonie przekreśli go na zegarze i odwrotnie. Internet nie jest potrzebny: oba urządzenia muszą być w tej samej sieci Wi-Fi, np. w hotspocie tabletu.</p>
+    <div id="pair-step1">
+      <p class="pair-step"><strong>1.</strong> Zeskanuj ten kod aparatem telefonu. Otworzy się strona „Pilot”.</p>
+      <div class="pair-qr" id="pair-qr"></div>
+      <p class="pair-step"><strong>2.</strong> Telefon pokaże swój kod. Wtedy:</p>
+      <button type="button" class="primary" id="pair-next">Zeskanuj kod z telefonu</button>
+    </div>
+    <div id="pair-step2" hidden>
+      <video id="pair-video" class="pair-video" muted playsinline></video>
+      <button type="button" class="secondary" id="pair-back">← Wróć do kodu tabletu</button>
+    </div>
+    <p class="pair-status" id="pair-status" role="status"></p>
+    <div class="row">
+      <button type="button" class="secondary" id="pair-restart">Nowy kod</button>
+      <button type="button" class="secondary" id="pair-close">Zamknij</button>
+    </div>
+  </dialog>
+
 </body>
 </html>
