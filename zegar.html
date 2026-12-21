@@ -141,6 +141,12 @@
           <input type="search" id="search" placeholder="Nazwisko, kategoria lub klub" autocomplete="off">
         </label>
         <ul class="search-results" id="search-results"></ul>
+        <div class="summary" id="summary" hidden>
+          <p class="summary-title"><strong>Podsumowanie startu</strong></p>
+          <p class="summary-counts" id="summary-counts"></p>
+          <button type="button" class="secondary" id="summary-csv">Pobierz podsumowanie (CSV)</button>
+          <p class="hint">Wszyscy z listy ze statusem: wystartował (odhaczony) albo nie wystartował, oraz kto został dopisany w trakcie.</p>
+        </div>
       </fieldset>
 
       <div class="dialog-foot">

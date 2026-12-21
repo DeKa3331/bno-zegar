@@ -435,3 +435,9 @@ dialog.pair { max-width: 560px; }
 .pair-status { min-height: 1.4em; font-weight: 600; }
 .pair-status[data-kind="ok"] { color: var(--accent); }
 .pair-status[data-kind="error"] { color: #ff6b6b; }
+
+/* summary after the start */
+.summary { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); transition: box-shadow .3s; }
+.summary p { margin: 0 0 8px; }
+.summary-counts { font-weight: 600; }
+.summary.flash { box-shadow: 0 0 0 3px var(--accent); }

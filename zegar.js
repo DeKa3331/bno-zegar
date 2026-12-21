@@ -679,7 +679,66 @@
     applyUi();
   }
 
-  $("#run").addEventListener("click", () => (running ? stop() : start()));
+  $("#run").addEventListener("click", () => {
+    if (!running) return start();
+    stop();
+    // finished: point at the summary download
+    if (list) {
+      const box = $("#summary");
+      box.classList.add("flash");
+      box.scrollIntoView({ block: "center", behavior: "smooth" });
+      setTimeout(() => box.classList.remove("flash"), 2500);
+    }
+  });
+
+  /* ---------------- summary after the start ---------------- */
+
+  function summaryRows() {
+    const zero = zeroTimestamp();
+    return rowsWithMinute(zero)
+      .map((r) => ({ ...r, started: done.has(rowId(r)) }))
+      .sort((a, b) => (a.m - b.m) || a.name.localeCompare(b.name, "pl"));
+  }
+  function renderSummary() {
+    const rows = summaryRows();
+    $("#summary").hidden = !rows.length;
+    if (!rows.length) return;
+    const started = rows.filter((r) => r.started).length;
+    const late = rows.filter((r) => r.late).length;
+    $("#summary-counts").textContent =
+      `Wystartowało: ${started} · Nie wystartowało: ${rows.length - started} · Dopisanych w trakcie: ${late} · Razem: ${rows.length}`;
+  }
+  listeners.add(renderSummary);
+
+  $("#summary-csv").addEventListener("click", () => {
+    const zero = zeroTimestamp();
+    const cell = (v) => {
+      const t = String(v ?? "");
+      return /[";\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+    };
+    const split = (r) => {
+      if (r.firstName || r.lastName) return [r.firstName ?? "", r.lastName ?? ""];
+      const i = r.name.lastIndexOf(" ");
+      return i > 0 ? [r.name.slice(0, i), r.name.slice(i + 1)] : [r.name, ""];
+    };
+    const head = ["Status", "Dopisany w trakcie", "Minuta startowa", "Godzina startu", "Imię i nazwisko", "Imię", "Nazwisko", "Rok urodzenia", "Kategoria", "Klub", "Numer SI", "Licencja PZOS"];
+    const lines = summaryRows().map((r) => {
+      const [first, last] = split(r);
+      return [
+        r.started ? "Wystartował" : "Nie wystartował",
+        r.late ? "tak" : "nie",
+        Number.isFinite(r.m) ? r.m : "",
+        zero !== null && Number.isFinite(r.m) ? hhmm(new Date(zero + r.m * MIN)) : r.time ?? "",
+        r.name, first, last, r.yearOfBirth ?? "", r.category ?? "", r.club ?? "", r.siCard ?? "", r.pzosLicense ?? "",
+      ].map(cell).join(";");
+    });
+    const d = new Date(now());
+    const stamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
+    const blob = new Blob(["\uFEFF" + [head.join(";"), ...lines].join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `podsumowanie-startu_${stamp}.csv` });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
   $("#btn-settings").addEventListener("click", () => {
     fillForm();
     dialog.showModal();
@@ -762,6 +821,8 @@
   });
   $("#list-clear").addEventListener("click", () => {
     list = null;
+    done = new Set();
+    localStorage.removeItem(DONE_STORE);
     saveList();
     applyUi();
   });
