@@ -190,7 +190,7 @@
     const vol = (settings.volume / 100) * 0.7; // 200 % → 1.4, squeezed by the limiter into a louder, fuller tone
     const dur = long ? 0.9 : short || 0.16;
     osc.type = "square";
-    osc.frequency.value = long ? 1400 : 900;
+    osc.frequency.value = long ? 3100 : 2700; // high piezo-like pitch, like the SportIdent start clocks
     env.gain.setValueAtTime(0, at);
     env.gain.linearRampToValueAtTime(vol, at + 0.01);
     env.gain.setValueAtTime(vol, at + dur - 0.04);
