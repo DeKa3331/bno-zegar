@@ -488,7 +488,7 @@
 
     // start flash on every boundary
     if (!before && slot !== lastSlot) {
-      if (lastSlot !== null || pos < 1500) flashUntil = t + 1500;
+      if (lastSlot !== null || pos < 1125) flashUntil = t + 1125;
       lastSlot = slot;
     }
     const flashing = t < flashUntil;
