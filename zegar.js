@@ -183,12 +183,12 @@
     }
     if (audio.state === "suspended") audio.resume();
   }
-  function beep(at, long) {
+  function beep(at, long, short) {
     if (!settings.sound || !audio) return;
     const osc = audio.createOscillator();
     const env = audio.createGain();
     const vol = (settings.volume / 100) * 0.7; // 200 % → 1.4, squeezed by the limiter into a louder, fuller tone
-    const dur = long ? 0.9 : 0.16;
+    const dur = long ? 0.9 : short || 0.16;
     osc.type = "square";
     osc.frequency.value = long ? 1400 : 900;
     env.gain.setValueAtTime(0, at);
@@ -210,9 +210,13 @@
     const pos = ((offset % intervalMs) + intervalMs) % intervalMs;
     const isStart = pos === 0;
     const isPre = settings.preBeeps > 0 && pos >= intervalMs - settings.preBeeps * 1000;
-    if (!isStart && !isPre) return;
+    // like the SportIdent clocks: a quick "pik-pik-pik" 10 seconds before the start
+    const isTen = intervalMs > 10000 && pos === intervalMs - 10000;
+    if (!isStart && !isPre && !isTen) return;
     lastBeep = next;
-    beep(audio.currentTime + Math.max(0, next - t) / 1000, isStart);
+    const at = audio.currentTime + Math.max(0, next - t) / 1000;
+    if (isTen) [0, 0.13, 0.26].forEach((d) => beep(at + d, false, 0.08));
+    else beep(at, isStart);
   }
 
   /* ---------------- wake lock & fullscreen ---------------- */
@@ -755,8 +759,9 @@
   $("#test-sound").addEventListener("click", () => {
     ensureAudio();
     const t0 = audio.currentTime + 0.05;
-    [0, 1, 2].forEach((i) => beep(t0 + i, false));
-    beep(t0 + 3, true);
+    [0, 0.13, 0.26].forEach((d) => beep(t0 + d, false, 0.08));
+    [0, 1, 2].forEach((i) => beep(t0 + 1.5 + i, false));
+    beep(t0 + 4.5, true);
   });
 
   document.addEventListener("visibilitychange", () => running && keepAwake(document.visibilityState === "visible"));
